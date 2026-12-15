@@ -1,4 +1,4 @@
-"""讀 data/ 的 CSV、做跨檔對照檢查、組成 Campus。全專案只有這支讀 data/。"""
+"""讀 data/ 裡的資料檔，檢查檔案之間對不對得上，再組成 Campus。整個專案只有這支程式讀 data/。"""
 import csv
 import json
 from pathlib import Path
@@ -10,14 +10,14 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 class DataError(Exception):
-    """資料檔有錯；訊息寫哪個檔第幾列。"""
+    """資料檔有錯時丟出的例外，訊息會寫是哪個檔的第幾列。"""
 
 
 class Campus:
-    """載入後的整份資料：graph、buildings（dict）、rooms（dict）、timetable。"""
+    """載入後的全部資料：地圖、大樓、教室和課表。"""
 
     def __init__(self, graph, buildings, rooms, timetable):
-        """時間複雜度：O(1)；空間複雜度：O(1)"""
+        """把載入的資料放在一起。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.graph = graph
         self.buildings = buildings
         self.rooms = rooms
@@ -25,7 +25,7 @@ class Campus:
 
 
 def _rows(path):
-    """讀 CSV，回傳 [(列號, dict)]，列號從 2 起算（第 1 列是標題）。"""
+    """讀一個 CSV 檔，回傳每一列的列號和內容。第 1 列是標題，所以列號從 2 開始。"""
     if not path.exists():
         raise DataError(f"找不到 {path.name}")
     with open(path, encoding="utf-8-sig", newline="") as f:
@@ -33,15 +33,15 @@ def _rows(path):
 
 
 def _period(code, where):
-    """節次代碼換成索引；不認得丟 DataError。"""
-    code = (code or "").strip()  # 欄位不夠時 DictReader 會給 None
+    """把節次代碼換成索引，不認得的代碼丟 DataError。"""
+    code = (code or "").strip()  # 欄位不夠時，DictReader 會把缺的欄位填 None
     if code not in PERIODS:
         raise DataError(f"{where}：不認得的節次代碼 {code!r}")
     return PERIODS.index(code)
 
 
 def load_campus(data_dir=DATA_DIR):
-    """讀 nodes、edges、rooms、occupancy 四個 CSV，組物件、freeze、validate、跨檔對照；有錯丟 DataError。
+    """讀 nodes、edges、rooms、occupancy 四個 CSV，建立地圖、大樓、教室和課表，並檢查資料。有錯就丟 DataError。
 
     時間複雜度：O(V + E + R + N log k)
     空間複雜度：O(V + E + R + N)
@@ -65,7 +65,7 @@ def load_campus(data_dir=DATA_DIR):
         raise DataError("地圖檢查沒過：\n" + "\n".join(problems))
 
     labels = {}
-    if (data_dir / "buildings.csv").exists():  # 選用：中文館名
+    if (data_dir / "buildings.csv").exists():  # 中文館名，可以沒有
         labels = {r["code"]: r["name"] for _, r in _rows(data_dir / "buildings.csv")}
     rooms, buildings, seen_nodes = {}, {}, set()
     for i, r in _rows(data_dir / "rooms.csv"):
@@ -93,7 +93,7 @@ def load_campus(data_dir=DATA_DIR):
         rooms[room.room_id] = room
         if room.building not in buildings:
             floors = {g.info(n)[1] for n in g.nodes(building=room.building)}
-            # shortcut: floor_offset 一律 0；有坡地大樓時再在 buildings.csv 加一欄
+            # 目前每棟大樓的樓層差都當 0。之後如果有蓋在坡地上的大樓，再在 buildings.csv 加一欄
             buildings[room.building] = Building(room.building, len(floors),
                                                 label=labels.get(room.building))
         buildings[room.building].add_room(room)
@@ -119,7 +119,7 @@ def load_campus(data_dir=DATA_DIR):
 
 
 def load_schedule(path=DATA_DIR / "my_schedule.csv"):
-    """E1 才用：讀自己的課表，檔案不存在回傳 None。
+    """讀使用者自己的課表，檔案不存在就回傳 None。目前介面還沒用到。
 
     時間複雜度：O(n)
     空間複雜度：O(n)
@@ -131,7 +131,7 @@ def load_schedule(path=DATA_DIR / "my_schedule.csv"):
 
 
 def load_shapes(data_dir=DATA_DIR):
-    """選用：畫地圖用的大樓輪廓和道路（tools/build_data.py 產生的 map_shapes.json）；沒有這檔回傳 None。
+    """讀畫地圖用的大樓輪廓和道路（tools/build_data.py 產生的 map_shapes.json）。沒有這個檔就回傳 None。
 
     時間複雜度：O(形狀點數)
     空間複雜度：O(形狀點數)

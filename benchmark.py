@@ -1,4 +1,4 @@
-"""F4 效能比較：時段查詢、找路、TSP 三組實驗，結果寫進 results/*.csv，有 matplotlib 就畫 results/*.png。
+"""效能比較：時段查詢、找路、多站排序三組實驗。結果存成 results/*.csv，有裝 matplotlib 的話再畫成 results/*.png。
 
 用法：python benchmark.py          完整規模（幾分鐘）
       python benchmark.py --quick  小規模（測試用，幾秒）
@@ -27,7 +27,7 @@ def _write(name, header, rows):
 
 
 def bench_slots(ks, queries=1000):
-    """每間教室 k 個時段，binary 和線性各查 queries 次，記總毫秒。
+    """每間教室放 k 個時段，binary search 和線性搜尋各查 queries 次，記錄總共幾毫秒。
 
     時間複雜度：O(Σk + queries × Σk)（線性那組最慢）
     空間複雜度：O(max k)
@@ -50,9 +50,9 @@ def bench_slots(ks, queries=1000):
 
 
 def bench_paths(sizes, pairs=20, list_limit=30.0):
-    """合成大樓上隨機 pairs 組起終點，三種找路的平均毫秒和平均展開點數。
+    """在假的校園地圖上隨機挑 pairs 組起點和終點，記錄三種找路方法平均花幾毫秒、展開幾個點。
 
-    Dijkstra(list) 一個規模累計超過 list_limit 秒就停，之後更大的規模都標「太久」。
+    線性版 Dijkstra 在某個規模累計超過 list_limit 秒就停，更大的規模都標「太久」。
     時間複雜度：O(pairs × V²)（Dijkstra(list) 那組）
     空間複雜度：O(V + E)
     """
@@ -87,7 +87,7 @@ def bench_paths(sizes, pairs=20, list_limit=30.0):
 
 
 def bench_tsp(ks, brute_limit=10.0):
-    """k 個中間點的隨機距離表，三種方法的毫秒；暴力法超過 brute_limit 秒標「太久」；記貪婪法多幾 %。
+    """用 k 個中間地點的隨機距離表，記錄三種方法各花幾毫秒，以及貪婪法比最短多走幾 %。暴力法超過 brute_limit 秒就標「太久」。
 
     時間複雜度：O(Σ k² · 2ᵏ)＋暴力法上限
     空間複雜度：O(max k · 2ᵏ)
@@ -110,7 +110,7 @@ def bench_tsp(ks, brute_limit=10.0):
 
 
 def plot(slot_rows, path_rows, tsp_rows):
-    """有 matplotlib 就畫三張 PNG，沒有就跳過並提示。
+    """有裝 matplotlib 就畫三張圖，沒裝就跳過並提示。
 
     時間複雜度：O(資料列數)
     空間複雜度：O(資料列數)
@@ -123,7 +123,7 @@ def plot(slot_rows, path_rows, tsp_rows):
         print("沒有 matplotlib，只寫 CSV；要畫圖請 pip install matplotlib")
         return
 
-    # 跟程式畫面同一套顏色：好的方法用交大藍、慢的用灰、第三種用綠
+    # 和程式畫面用同一套顏色：好的方法用藍色，慢的用灰色，第三種用綠色
     colors = {"binary search": "#1f4e79", "linear scan": "#8a96a3",
               "Dijkstra + heap": "#1f4e79", "Dijkstra + list": "#8a96a3", "A*": "#2f8f5b",
               "brute force": "#8a96a3", "greedy": "#2f8f5b", "Held-Karp": "#1f4e79"}
@@ -167,7 +167,7 @@ def plot(slot_rows, path_rows, tsp_rows):
 
 
 def main(argv):
-    """跑三組實驗、寫 CSV、畫圖。
+    """跑三組實驗，存成 CSV，再畫圖。
 
     時間複雜度：見三個 bench_ 函式
     空間複雜度：見三個 bench_ 函式
@@ -178,7 +178,7 @@ def main(argv):
         t = bench_tsp(range(2, 6), brute_limit=2)
     else:
         s = bench_slots((10, 100, 1000, 10000))
-        # 約 100、1,000、5,000、20,000 個點
+        # 大約 100、1,000、5,000、20,000 個點
         p = bench_paths(((1, 4, 12), (4, 5, 24), (8, 8, 39), (16, 10, 62)))
         t = bench_tsp(range(4, 12))
     for name, rows in (("時段查詢", s), ("找路", p), ("TSP", t)):

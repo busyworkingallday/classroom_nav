@@ -29,17 +29,17 @@ class TestGuiSmoke(unittest.TestCase):
     def test_f1_f2(self):
         q = self.win.query
         q.start.setCurrentIndex(PERIODS.index("3"))
-        q.pick(q.origin.itemData(3))  # 在地圖上點一棟 = 設成出發點並查詢
+        q.pick(q.origin.itemData(3))  # 在地圖上點一棟大樓，會設成出發點並查詢
         self.assertGreater(q.results.count(), 0)
         self.assertTrue(q.map.route)
         self.assertIn("提早停止的 Dijkstra", q.info.text())
-        q.results.setCurrentRow(q.results.count() - 1)  # 點最後一間，改畫到它的路線
+        q.results.setCurrentRow(q.results.count() - 1)  # 點清單最後一間，改畫走到它的路線
         self.assertEqual(q.map.route[-1], q.rows[-1][0].node_id)
         q.order.setCurrentIndex(1)  # 換成「可以用最久」
         until = [u for _, _, u in q.rows]
         self.assertEqual(until, sorted(until, reverse=True))
         q.set_now()
-        q.map.grab()  # 真的畫一次，paintEvent 不能出錯
+        q.map.grab()  # 實際畫一次地圖，確認不會出錯
 
     def test_f3(self):
         t = self.win.tour
@@ -54,11 +54,11 @@ class TestGuiSmoke(unittest.TestCase):
         t = self.win.tour
         for i in range(t.stops.count()):
             t.stops.item(i).setCheckState(Qt.CheckState.Unchecked)
-        t.pick("第二餐廳")  # 在地圖上點餐廳＝勾選
+        t.pick("第二餐廳")  # 在地圖上點餐廳，會把它勾選起來
         t.pick("BLD_HA")
         t.run()
         self.assertIn("第二餐廳", t.table.item(0, 1).text())
-        self.assertIn("第二餐廳", t.map.free_count)  # 地圖上會標第幾站
+        self.assertIn("第二餐廳", t.map.free_count)  # 地圖上要標出第幾站
         t.map.grab()
 
     def test_bench_tab_and_window_size(self):

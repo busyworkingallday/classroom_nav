@@ -1,4 +1,4 @@
-"""PyQt6 介面：三個分頁（空教室查詢、多站行程、效能比較）和畫地圖的 MapView。只呼叫 Navigator。"""
+"""PyQt6 視窗介面：空教室查詢、多站行程、效能比較三個分頁，以及畫校園地圖的 MapView。功能都透過 Navigator 呼叫。"""
 import csv
 import math
 from datetime import datetime
@@ -17,10 +17,10 @@ from .graph import WALK_SPEED_NORMAL as WALK_SPEED
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 DAYS = ("一", "二", "三", "四", "五", "六", "日")
-FONT_PT = 14  # 錄影要看得清楚，全部文字至少 14 pt
+FONT_PT = 14  # 字至少 14 pt，錄影時才看得清楚
 
 FONT_FAMILY = "PingFang TC"
-# 校園地圖配色：淺灰綠地面、白色道路、灰色一般建築、藍灰教學大樓、綠色＝有空教室、橘色＝路線、交大藍＝你在這
+# 地圖配色：地面淺灰綠、道路白色、一般建築灰色、教學大樓藍灰色；綠色是有空教室，橘色是路線，深藍色是你的位置
 C_GROUND, C_ROAD, C_ROAD_EDGE, C_STEPS = QColor("#e9ede4"), QColor("#ffffff"), QColor("#cfd5c9"), QColor("#b6bcb0")
 C_OTHER, C_OTHER_EDGE = QColor("#dcd9d1"), QColor("#c9c5bb")
 C_TEACH, C_TEACH_EDGE = QColor("#c9d3dd"), QColor("#8396aa")
@@ -49,18 +49,18 @@ QLabel#info { background: white; border: 1px solid #dde2d8; border-radius: 8px; 
 
 
 def _short(g, n):
-    """地圖和表格上的短名稱：大樓用代碼（ED），餐廳等地點用名字。"""
+    """地圖和表格上用的短名稱：大樓用代碼（例如 ED），餐廳這類地點用名字。"""
     return g.info(n)[0] if g.info(n)[4] == "building" else n
 
 
 class MapView(QWidget):
-    """校園地圖：有 shapes 時畫真的大樓輪廓和道路（OpenStreetMap），沒有就只畫點和線。
+    """校園地圖。有 shapes 時畫 OpenStreetMap 的大樓輪廓和道路，沒有就只畫點和線。
 
-    綠色大樓＝有空教室（數字是間數）、橘線＝路線、藍點＝你在這。滾輪縮放、拖曳移動，點一下大樓呼叫 on_pick(node_id)。
+    綠色大樓表示有空教室，上面的數字是間數；橘線是路線，藍點是你的位置。可以用滾輪縮放、拖曳移動，點一下大樓會呼叫 on_pick(node_id)。
     """
 
     def __init__(self, campus, on_pick=None, legend="", shapes=None):
-        """時間複雜度：O(V + 形狀點數)；空間複雜度：O(V)"""
+        """建立地圖，算出地圖要顯示的範圍。時間複雜度：O(V + 形狀點數)；空間複雜度：O(V)"""
         super().__init__()
         self.campus = campus
         self.on_pick = on_pick
@@ -81,7 +81,7 @@ class MapView(QWidget):
         self.setMouseTracking(False)
 
     def show_result(self, free_count, route, here=None, goal=None):
-        """free_count：{大樓代碼: 數字}；route：路線節點 list；here：出發點；goal：目的地。
+        """更新地圖要顯示的內容：每棟大樓有幾間空教室、路線、出發點和目的地。
 
         時間複雜度：O(1)；空間複雜度：O(1)
         """
@@ -108,7 +108,7 @@ class MapView(QWidget):
         return QPolygonF([self._to_screen(x, y) for x, y in pts])
 
     def wheelEvent(self, e):
-        """滾輪縮放（以滑鼠位置為中心）。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """用滾輪縮放，以滑鼠位置為中心。時間複雜度：O(1)；空間複雜度：O(1)"""
         f = 1.15 if e.angleDelta().y() > 0 else 1 / 1.15
         new = _lo([_hi([self.zoom * f, 0.6]), 6.0])
         f = new / self.zoom
@@ -119,11 +119,11 @@ class MapView(QWidget):
         self.update()
 
     def mousePressEvent(self, e):
-        """記下按下的位置，放開時沒有拖曳才算點選。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """記下按下的位置。放開時如果沒有拖曳，才算點了一下。時間複雜度：O(1)；空間複雜度：O(1)"""
         self._drag = (e.position(), QPointF(self.pan), False)
 
     def mouseMoveEvent(self, e):
-        """拖曳移動地圖。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """拖曳來移動地圖。時間複雜度：O(1)；空間複雜度：O(1)"""
         if self._drag:
             start, pan0, _ = self._drag
             d = e.position() - start
@@ -133,7 +133,7 @@ class MapView(QWidget):
                 self.update()
 
     def mouseReleaseEvent(self, e):
-        """沒拖曳就是點選：點到大樓輪廓裡、或 30 像素內最近的大樓。時間複雜度：O(V)；空間複雜度：O(1)"""
+        """放開滑鼠時，如果沒有拖曳就當作點選：選點到的大樓，或 30 像素內最近的大樓。時間複雜度：O(V)；空間複雜度：O(1)"""
         moved = self._drag[2] if self._drag else False
         self._drag = None
         if moved or not self.on_pick:
@@ -153,7 +153,7 @@ class MapView(QWidget):
             self.on_pick(best)
 
     def _route_points(self):
-        """路線換成螢幕座標折線：有道路形狀就沿著路畫，沒有就直接連點。"""
+        """把路線換成螢幕上的折線。有道路形狀就沿著路畫，沒有就直接把點連起來。"""
         edges = self.shapes["edges"] if self.shapes else {}
         pts = []
         for a, b in zip(self.route, self.route[1:]):
@@ -169,7 +169,7 @@ class MapView(QWidget):
         return pts
 
     def paintEvent(self, _event):
-        """時間複雜度：O(V + E + 形狀點數)；空間複雜度：O(V)"""
+        """畫出地圖、空教室標記、路線和地點名稱。時間複雜度：O(V + E + 形狀點數)；空間複雜度：O(V)"""
         g = self.campus.graph
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -202,7 +202,7 @@ class MapView(QWidget):
             for a, b, _ in g.edges():
                 if a in spots and b in spots:
                     p.drawLine(self._pt(a), self._pt(b))
-        for n in self._blds:  # 教學大樓
+        for n in self._blds:  # 畫教學大樓
             code = g.info(n)[0]
             free = self.free_count.get(code, 0)
             pts = self._outline.get(code)
@@ -219,7 +219,7 @@ class MapView(QWidget):
                 p.setPen(pen)
                 p.drawPolyline(QPolygonF(route))
         font = QFont(FONT_FAMILY)
-        for n in self._pois:  # 餐廳、自習區：小方塊；被選成多站的一站就畫綠色數字
+        for n in self._pois:  # 餐廳和自習區畫成小方塊；被選進多站行程的，改成綠色並標上第幾站
             c = self._pt(n)
             p.setPen(QPen(QColor("white"), 2))
             p.setBrush(QBrush(C_POI))
@@ -265,8 +265,8 @@ class MapView(QWidget):
             p.drawEllipse(c, 9, 9)
         labels = [(self._pt(n), g.info(n)[0], 13, QFont.Weight.DemiBold, C_INK) for n in self._blds]
         labels += [(self._pt(n), n, 11, QFont.Weight.Normal, C_POI) for n in self._pois]
-        taken = [QRectF(c.x() - 12, c.y() - 12, 24, 24) for c, *_ in labels]  # 圓點佔的位置
-        for c, text, size, weight, color in labels:  # 文字最後畫、加白邊；右邊撞到就換左、上、下
+        taken = [QRectF(c.x() - 12, c.y() - 12, 24, 24) for c, *_ in labels]  # 圓點佔掉的範圍
+        for c, text, size, weight, color in labels:  # 文字最後畫，加白邊比較好讀；放右邊會撞到別的字，就改試左、上、下
             font.setPointSize(size)
             font.setWeight(weight)
             path = QPainterPath()
@@ -277,7 +277,7 @@ class MapView(QWidget):
                      QPointF(c.x() - w / 2, c.y() - 14 - h), QPointF(c.x() - w / 2, c.y() + 14)]
             own = QRectF(c.x() - 12, c.y() - 12, 24, 24)
             spot, fewest = tries[0], len(taken) + 1
-            for q in tries:  # 選撞到最少的位置，0 個就直接用
+            for q in tries:  # 挑撞到最少的位置，完全不撞就直接用
                 r = QRectF(q.x(), q.y(), w, h)
                 hits = sum(1 for o in taken if o != own and r.intersects(o))
                 if hits < fewest:
@@ -310,7 +310,7 @@ class MapView(QWidget):
         p.end()
 
 
-def _lo(v):  # 專題規則不用內建 min/max
+def _lo(v):  # 專題規定不能用內建的 min，所以自己寫
     best = v[0]
     for x in v:
         if x < best:
@@ -338,10 +338,10 @@ def _walk_text(sec):
 
 
 class QueryTab(QWidget):
-    """F1＋F2：列出符合條件的空教室（附距離、可用到幾點），可切換排序；點一間就畫路線。"""
+    """空教室查詢分頁：列出符合條件的空教室，附上距離和可以用到幾點，可以切換排序；點一間就畫出路線。"""
 
     def __init__(self, nav, shapes=None):
-        """時間複雜度：O(R + V)；空間複雜度：O(R + V)"""
+        """建立查詢條件、結果清單和地圖。時間複雜度：O(R + V)；空間複雜度：O(R + V)"""
         super().__init__()
         self.nav = nav
         self.origin = QComboBox()
@@ -407,14 +407,14 @@ class QueryTab(QWidget):
         lay.addLayout(right, 1)
 
     def pick(self, node):
-        """地圖上點了一棟：設成「我在」並重新查。時間複雜度：O(V)；空間複雜度：O(1)"""
+        """在地圖上點了一棟大樓：把它設成出發點，再重新查詢。時間複雜度：O(V)；空間複雜度：O(1)"""
         i = self.origin.findData(node)
         if i >= 0:
             self.origin.setCurrentIndex(i)
             self.run_free()
 
     def set_now(self):
-        """星期和節次換成現在。時間複雜度：O(P)；空間複雜度：O(1)"""
+        """把星期和節次設成現在的時間。時間複雜度：O(P)；空間複雜度：O(1)"""
         cur = current_period(datetime.now())
         if cur is None:
             self.info.setText("今天的課都上完了，請手動選星期和節次。")
@@ -423,7 +423,7 @@ class QueryTab(QWidget):
         self.start.setCurrentIndex(cur[1])
 
     def run_free(self):
-        """F1：列出空教室（Navigator 用 merge_sort 排），再畫到第一間的路線。
+        """查空教室並列出結果，再畫出走到第一間的路線。
 
         時間複雜度：O(R log k + R log R + (V + E) log V)；空間複雜度：O(R + V)
         """
@@ -452,7 +452,7 @@ class QueryTab(QWidget):
             row.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             it = QListWidgetItem()
             self.results.addItem(it)
-            self.results.setItemWidget(it, row)  # 先放進清單、套上樣式，量出來的高度才對
+            self.results.setItemWidget(it, row)  # 要先放進清單、套上樣式，量到的高度才準
             row.ensurePolished()
             it.setSizeHint(QSize(10, row.sizeHint().height()))
         self.results.blockSignals(False)
@@ -469,7 +469,7 @@ class QueryTab(QWidget):
             self.info.setText("這段時間沒有符合條件的空教室。")
 
     def show_route(self, row):
-        """畫到清單第 row 間的路線，並列出三種找路方法各展開幾個點。
+        """畫出走到清單第 row 間的路線，並列出三種找路方法各展開幾個點。
 
         時間複雜度：O((V + E) log V)，DijkstraList 是 O(V²)；空間複雜度：O(V + E)
         """
@@ -489,10 +489,10 @@ class QueryTab(QWidget):
 
 
 class TourTab(QWidget):
-    """F3 多站行程：起點、終點、勾 2–8 個地點，三種方法並排。"""
+    """多站行程分頁：選起點、終點，勾 2–8 個地點，三種方法的結果並排比較。"""
 
     def __init__(self, nav, shapes=None):
-        """時間複雜度：O(R + V)；空間複雜度：O(R + V)"""
+        """建立起點、終點、地點清單、結果表格和地圖。時間複雜度：O(R + V)；空間複雜度：O(R + V)"""
         super().__init__()
         self.nav = nav
         self.start, self.end = QComboBox(), QComboBox()
@@ -530,7 +530,7 @@ class TourTab(QWidget):
         lay.addLayout(right, 1)
 
     def pick(self, node):
-        """地圖上點一棟：勾選或取消它。時間複雜度：O(V)；空間複雜度：O(1)"""
+        """在地圖上點一棟大樓：勾選它，已經勾了就取消。時間複雜度：O(V)；空間複雜度：O(1)"""
         for i in range(self.stops.count()):
             it = self.stops.item(i)
             if it.data(Qt.ItemDataRole.UserRole) == node:
@@ -538,7 +538,7 @@ class TourTab(QWidget):
                 it.setCheckState(Qt.CheckState.Unchecked if on else Qt.CheckState.Checked)
 
     def run(self):
-        """F3：三種方法的結果放進表格，地圖畫最好那個。
+        """排多站行程：三種方法的結果放進表格，地圖畫出最短的那個。
 
         時間複雜度：見 Navigator.plan_tour；空間複雜度：O(k V)
         """
@@ -569,10 +569,10 @@ class TourTab(QWidget):
 
 
 class BenchTab(QWidget):
-    """F4：顯示 benchmark.py 產生的圖和表；還沒跑時顯示提示，不當掉。"""
+    """效能比較分頁：顯示 benchmark.py 產生的圖和表。還沒跑過的話顯示提示。"""
 
     def __init__(self, results_dir=RESULTS):
-        """時間複雜度：O(結果列數)；空間複雜度：O(結果列數)"""
+        """讀出效能比較的圖和表，顯示在分頁上。時間複雜度：O(結果列數)；空間複雜度：O(結果列數)"""
         super().__init__()
         inner = QWidget()
         lay = QVBoxLayout(inner)
@@ -608,10 +608,10 @@ class BenchTab(QWidget):
 
 
 class MainWindow(QMainWindow):
-    """主視窗：三個分頁。"""
+    """主視窗，放三個分頁。"""
 
     def __init__(self, nav, shapes=None):
-        """shapes 是畫地圖用的大樓輪廓和道路（loader.load_shapes），沒有就只畫點和線。
+        """建立主視窗。shapes 是畫地圖用的大樓輪廓和道路，沒有就只畫點和線。
 
         時間複雜度：O(R + V)；空間複雜度：O(R + V)
         """
@@ -622,8 +622,8 @@ class MainWindow(QMainWindow):
         f.setPointSize(FONT_PT)
         self.setFont(f)
         app = QApplication.instance()
-        app.styleHints().setColorScheme(Qt.ColorScheme.Light)  # 系統深色模式下輸入框會變黑，固定淺色
-        app.setStyle("Fusion")  # 各平台長得一樣
+        app.styleHints().setColorScheme(Qt.ColorScheme.Light)  # 電腦開深色模式時輸入框會變黑，所以固定用淺色
+        app.setStyle("Fusion")  # 讓 Mac 和 Windows 上看起來一樣
         app.setPalette(app.style().standardPalette())
         self.setStyleSheet(STYLE)
         self.query, self.tour, self.bench = QueryTab(nav, shapes), TourTab(nav, shapes), BenchTab()

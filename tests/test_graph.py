@@ -41,10 +41,10 @@ class TestGraph(unittest.TestCase):
         g.add_edge("a", "c", 40)
         self.assertEqual(g.floor_min_cost(), 40)
         g.add_node("d", "A", 2, 14, 0, "stair")
-        g.add_edge("b", "d", 15)  # 加 edge 要重算
+        g.add_edge("b", "d", 15)  # 加了新的路要重新計算
         self.assertEqual(g.floor_min_cost(), 15)
         g.add_node("e", "A", 3, 50, 0, "stair")
-        g.add_edge("d", "e", 1)  # (1 − 36/1.4) 是負的，下限 0
+        g.add_edge("d", "e", 1)  # 1 − 36/1.4 是負的，所以取 0
         self.assertEqual(g.floor_min_cost(), 0)
 
     def test_bad_input(self):

@@ -1,14 +1,15 @@
 """從 OpenStreetMap（Overpass API）抓光復校區的大樓輪廓和道路，存成 data/osm_campus.json。
 
-主程式不連網；tools/build_data.py 用這份檔案建「沿著真實道路走」的地圖和畫地圖用的形狀。
-資料授權：© OpenStreetMap contributors，ODbL。用法：python tools/fetch_osm.py
+主程式不連網；tools/build_data.py 會用這份檔案建出沿著真實道路走的地圖，以及畫地圖用的形狀。
+資料授權：© OpenStreetMap contributors，ODbL。
+用法：python tools/fetch_osm.py
 """
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BBOX = "24.7815,120.9925,24.7925,121.0035"  # 南,西,北,東
+BBOX = "24.7815,120.9925,24.7925,121.0035"  # 範圍：南、西、北、東
 QUERY = f'[out:json][timeout:90];(way["building"]({BBOX});way["highway"]({BBOX}););out geom tags;'
 
 

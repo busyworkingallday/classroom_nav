@@ -1,8 +1,8 @@
 """啟動空教室導航。
 
 用法：python main.py          開視窗
-      python main.py --smoke  不開視窗，跑一遍 F1–F3 就結束（結束碼 0 代表正常）
-資料在 data/：課表從交大課程網抓（tools/fetch_timetable.py），再用 tools/build_data.py 轉檔。
+      python main.py --smoke  不開視窗，把三個功能各跑一次就結束（結束碼 0 代表正常）
+資料放在 data/。課表用 tools/fetch_timetable.py 從交大課程時間表抓，再用 tools/build_data.py 轉檔。
 """
 import sys
 from pathlib import Path
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def smoke(nav):
-    """不開視窗跑一遍 F1–F3，印出結果。
+    """不開視窗，把三個功能各跑一次並印出結果。
 
     時間複雜度：同 Navigator 三個功能
     空間複雜度：同 Navigator 三個功能
@@ -33,7 +33,7 @@ def smoke(nav):
 
 
 def main(argv):
-    """讀資料、跑 smoke 或開視窗。
+    """讀資料，然後開視窗；有加 --smoke 就只跑一次檢查。
 
     時間複雜度：O(V + E + R + N log k)（載入）
     空間複雜度：O(V + E + R + N)

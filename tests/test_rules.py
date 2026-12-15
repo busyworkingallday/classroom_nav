@@ -11,11 +11,11 @@ BANNED_MODULES = {"heapq", "collections", "queue", "bisect", "itertools", "netwo
                   "random", "urllib", "requests", "PyQt6"}
 BANNED_CALLS = {"sorted", "min", "max"}
 BANNED_ATTRS = {"sort", "sortItems", "setSortingEnabled"}
-RANDOM_OK = {"synthetic.py"}  # 只有合成資料准用 random
+RANDOM_OK = {"synthetic.py"}  # 只有產生假資料的 synthetic.py 可以用 random
 
 
 def banned_usage(source):
-    """回傳原始碼中違規的 (行號, 說明) 清單：禁用 import、sorted/min/max 呼叫、.sort() 呼叫。"""
+    """找出原始碼裡違反專題規定的地方：import 禁用的模組、呼叫 sorted、min、max 或 .sort()。回傳行號和說明。"""
     out = []
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
@@ -37,7 +37,7 @@ def banned_usage(source):
 
 
 def src_import_usage(source):
-    """回傳以絕對路徑 import src 的 (行號, 名稱) 清單。"""
+    """找出用 import src... 寫法（而不是相對 import）的地方，回傳行號和模組名稱。"""
     out = []
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
@@ -50,7 +50,7 @@ def src_import_usage(source):
 
 
 def missing_complexity(source):
-    """回傳公開函式／公開類別公開方法中，docstring 缺時間或空間複雜度的 [(行號, 名稱)]。"""
+    """找出 docstring 沒寫時間或空間複雜度的公開函式和方法，回傳行號和名稱。"""
     bad = []
 
     def check(fn, name):
@@ -121,7 +121,7 @@ class TestHardRules(unittest.TestCase):
 
 
 class TestCheckersCatch(unittest.TestCase):
-    """自我確認：檢查函式真的抓得到違規，也不誤判。"""
+    """確認上面幾個檢查函式真的抓得到違規，也不會誤判。"""
 
     def test_catches(self):
         for s in ("import heapq", "x = sorted(a)", "a.sort()", "from collections import deque",

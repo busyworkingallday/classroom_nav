@@ -1,15 +1,15 @@
-"""校園地圖：adjacency list 存的無向圖、A* 用的估計值、資料檢查。"""
+"""校園步行地圖：用鄰接串列存的無向圖，也負責 A* 的估計值和地圖資料檢查。"""
 import math
 
 from .structures import Queue
 
-WALK_SPEED_MAX = 1.4  # 公尺/秒，比正常走路快，估計值才不會高估
-WALK_SPEED_NORMAL = 1.2  # 公尺/秒，一般走路；只用來把秒數換成大約幾公尺給人看
+WALK_SPEED_MAX = 1.4  # 公尺/秒。故意比正常走路快，A* 的估計值才不會高估
+WALK_SPEED_NORMAL = 1.2  # 公尺/秒，一般走路速度。只用來把秒數換算成大約幾公尺，顯示在畫面上
 _EPS = 1e-9
 
 
 class CampusGraph:
-    """adjacency list：dict[node_id] -> list[(鄰居, cost)]，cost 是步行秒數。座標是全校共用的公尺座標。"""
+    """用鄰接串列存的校園地圖。每個點對應一串 (鄰居, cost)，cost 是走過去的秒數；座標以公尺為單位。"""
 
     def __init__(self):
         """建立空圖。
@@ -23,7 +23,7 @@ class CampusGraph:
         self._fmc = None
 
     def add_node(self, node_id, building, floor, x, y, kind):
-        """加入節點；重複的 id 丟 ValueError。
+        """加入一個點。id 重複的話丟 ValueError。
 
         時間複雜度：O(1)
         空間複雜度：O(1)
@@ -36,14 +36,14 @@ class CampusGraph:
         self._adj[node_id] = []
 
     def add_edge(self, a, b, cost):
-        """加入無向邊；端點不存在或 cost < 0 丟 ValueError。
+        """加入一條雙向的路。端點不存在或 cost 小於 0 就丟 ValueError。
 
         時間複雜度：O(1)
         空間複雜度：O(1)
         """
         if a not in self._info or b not in self._info:
             raise ValueError(f"edge 端點不存在：{a}–{b}")
-        if not 0 <= cost < math.inf:  # 這樣寫 nan 也擋得到
+        if not 0 <= cost < math.inf:  # 這樣寫的話，cost 是 nan 或無限大也會被擋下
             raise ValueError(f"cost 要是 0 以上的有限數：{a}–{b}")
         self._adj[a].append((b, cost))
         self._adj[b].append((a, cost))
@@ -51,19 +51,19 @@ class CampusGraph:
         self._fmc = None
 
     def has_node(self, node_id):
-        """節點在不在圖裡。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """這個點在不在地圖裡。時間複雜度：O(1)；空間複雜度：O(1)"""
         return node_id in self._info
 
     def neighbors(self, node_id):
-        """回傳 [(鄰居, cost)]。
+        """回傳這個點的鄰居和走過去的秒數。
 
-        時間複雜度：O(1)（回傳內部 list，不要改它）
+        時間複雜度：O(1)，回傳的是內部的 list，呼叫的人不要改它
         空間複雜度：O(1)
         """
         return self._adj[node_id]
 
     def info(self, node_id):
-        """回傳 (building, floor, x, y, kind)。
+        """回傳這個點的大樓、樓層、座標和種類。
 
         時間複雜度：O(1)
         空間複雜度：O(1)
@@ -71,7 +71,7 @@ class CampusGraph:
         return self._info[node_id]
 
     def nodes(self, kind=None, building=None, floor=None):
-        """依條件篩節點 id，保持加入順序。
+        """依條件篩出點的 id，順序和加入時一樣。
 
         時間複雜度：O(V)
         空間複雜度：O(V)
@@ -82,7 +82,7 @@ class CampusGraph:
                 and (floor is None or f == floor)]
 
     def edges(self):
-        """回傳全部 (a, b, cost)（畫地圖用）。
+        """回傳所有的路，畫地圖時用。
 
         時間複雜度：O(E)
         空間複雜度：O(E)
@@ -90,17 +90,17 @@ class CampusGraph:
         return list(self._edges)
 
     def __len__(self):
-        """節點數。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """地圖上有幾個點。時間複雜度：O(1)；空間複雜度：O(1)"""
         return len(self._info)
 
     def _flat_seconds(self, a, b):
-        """兩點平面直線距離 ÷ 最快走路速度。"""
+        """兩點的直線距離除以最快的走路速度，算出最少要幾秒。"""
         _, _, xa, ya, _ = self._info[a]
         _, _, xb, yb, _ = self._info[b]
         return math.hypot(xa - xb, ya - yb) / WALK_SPEED_MAX
 
     def floor_min_cost(self):
-        """從資料算「每差一層至少多花幾秒」：跨樓層 edge 的 (cost − 平面秒數) ÷ |樓層差| 取最小，下限 0。
+        """從資料算出每上下一層最少要多花幾秒：看所有跨樓層的路，扣掉平面距離的秒數後除以樓層差，取最小值，最少是 0。
 
         時間複雜度：O(E)（算過就記住，加 edge 才重算）
         空間複雜度：O(1)
@@ -117,7 +117,7 @@ class CampusGraph:
         return self._fmc
 
     def heuristic(self, a, b):
-        """A* 估計值：平面直線距離 ÷ 1.4 ＋ |樓層差| × floor_min_cost，不會高估。
+        """A* 的估計值：直線距離除以 1.4 公尺/秒，再加上樓層差乘每層最少秒數。這個值不會比實際走的時間長。
 
         時間複雜度：O(1)（floor_min_cost 已算好時）
         空間複雜度：O(1)
@@ -126,7 +126,7 @@ class CampusGraph:
         return self._flat_seconds(a, b) + df * self.floor_min_cost()
 
     def validate(self):
-        """回傳問題清單，空的才算過：①每條 edge cost ≥ heuristic(兩端)；②從第一個點 BFS 每個點都走得到。
+        """檢查地圖資料，回傳發現的問題，清單是空的才算通過。檢查兩件事：每條路的秒數都不小於估計值，以及用 BFS 確認每個點都走得到。
 
         時間複雜度：O(V + E)
         空間複雜度：O(V)

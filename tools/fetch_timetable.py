@@ -1,8 +1,8 @@
 """從交大課程時間表 timetable.nycu.edu.tw 抓一個學期的全部課程，存成 data/courses_raw.csv。
 
-主程式不連網、也不 import 這支；抓完再跑 tools/build_data.py 轉成 rooms.csv、occupancy.csv。
+主程式不連網，也不會用到這支程式。抓完之後再跑 tools/build_data.py 轉成 rooms.csv、occupancy.csv。
 用法：python tools/fetch_timetable.py 1151        （115 學年第 1 學期）
-每次請求之間停 DELAY 秒，避免造成網站負擔。中途斷掉重跑會從快取接著抓。
+每次請求之間停 DELAY 秒，避免造成網站負擔。中途斷掉的話重跑一次，會從暫存接著抓。
 """
 import csv
 import json
@@ -19,7 +19,7 @@ CACHE = ROOT / "tools" / "cache"
 
 
 def post(action, data):
-    """POST 一個課程網介面，回傳 JSON；結果存在 cache/，重跑時直接讀。"""
+    """向課程網的一個介面送出請求，回傳 JSON。結果會存在 cache/，重跑時直接讀。"""
     key = action + "_" + "_".join(f"{k}={v}" for k, v in data.items())
     path = CACHE / (urllib.parse.quote(key, safe="")[:200] + ".json")
     if path.exists():
@@ -43,7 +43,7 @@ def post(action, data):
 
 
 def as_keys(obj, field):
-    """課程網有時回 dict（key 就是代碼），有時回 list of dict。"""
+    """課程網有時回傳 dict（key 就是代碼），有時回傳 list，這裡統一處理。"""
     if isinstance(obj, dict):
         return list(obj)
     return [o[field] for o in obj or []]
@@ -74,7 +74,7 @@ def main(acysem):
                     continue
                 for cid, c in items.items():
                     if isinstance(c, dict) and "cos_time" in c:
-                        courses[cid] = c  # 同一門課會出現在好幾個系所，用 id 去重複
+                        courses[cid] = c  # 同一門課會出現在好幾個系所，用課程 id 去掉重複的
         if i % 20 == 0:
             print(f"  {i}/{len(deps)} 系所，目前 {len(courses)} 門課")
     out = ROOT / "data" / "courses_raw.csv"

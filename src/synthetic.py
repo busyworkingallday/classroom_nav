@@ -1,4 +1,4 @@
-"""合成資料（benchmark 和測試共用）：時段、大樓地圖、距離表。src/ 裡只有這支准用 random。"""
+"""產生假資料給效能測試和單元測試用：時段、大樓地圖、距離表。src/ 裡只有這支程式可以用 random。"""
 import math
 import random
 
@@ -6,7 +6,7 @@ from .graph import WALK_SPEED_MAX, CampusGraph
 
 
 def make_slots(k, seed=0):
-    """產生 k 個依 start 排好、互不重疊、互不相連的 (start, end) 整數區間。
+    """產生 k 個排好、互不重疊也不相連的時段區間。
 
     時間複雜度：O(k)
     空間複雜度：O(k)
@@ -22,9 +22,9 @@ def make_slots(k, seed=0):
 
 
 def make_campus(buildings, floors, rooms_per_floor, seed=0):
-    """產生合成校園：每棟每層一條走廊、教室接在走廊上、兩端樓梯連上下層、各棟一樓用戶外路串起來。
+    """產生一個假的校園地圖：每棟每層一條走廊，教室接在走廊上，走廊兩端有樓梯，各棟的一樓用戶外的路連起來。
 
-    每條 edge 的秒數 ≥ 估計值，輸出一定通過 validate()。節點數約 buildings × floors × (2 × rooms_per_floor + 1)。
+    每條路的秒數都不小於估計值，所以一定通過 validate()。點的數量大約是 buildings × floors × (2 × rooms_per_floor + 1)。
     時間複雜度：O(V)
     空間複雜度：O(V)
     """
@@ -54,7 +54,7 @@ def make_campus(buildings, floors, rooms_per_floor, seed=0):
             s = f"{name}_{f}_s"
             g.add_node(s, name, f, bx + rooms_per_floor * 10, 0, "stair")
             g.add_edge(prev, s, walk(prev, s))
-            if f > 1:  # 走廊兩端都有樓梯：右端樓梯點、左端直接連第一個走廊點
+            if f > 1:  # 走廊兩端都有樓梯：右邊另外放一個樓梯點，左邊直接用走廊的第一個點
                 g.add_edge(f"{name}_{f - 1}_s", s, rng.randint(20, 40))
                 g.add_edge(f"{name}_{f - 1}_h0", f"{name}_{f}_h0", rng.randint(20, 40))
         if b > 0:
@@ -64,7 +64,7 @@ def make_campus(buildings, floors, rooms_per_floor, seed=0):
 
 
 def make_matrix(k, seed=0):
-    """隨機平面上 k + 2 個點的直線距離表（0 = S，k + 1 = T），滿足三角不等式。
+    """在平面上隨機放 k + 2 個點，回傳它們的直線距離表。0 是起點，k + 1 是終點。
 
     時間複雜度：O(k²)
     空間複雜度：O(k²)

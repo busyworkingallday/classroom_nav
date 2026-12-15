@@ -20,7 +20,7 @@ class TestService(unittest.TestCase):
         self.assertEqual(set(self.campus.rooms), {"R101", "R102", "R201"})
         self.assertEqual(self.campus.buildings["A"].floors, 2)
         self.assertTrue(self.campus.rooms["R102"].capacity_estimated)
-        # R102 的 1–4 和 3–n 合堂，合成一段
+        # R102 第 1–4 節和第 3–n 節的課重疊，要合併成一段
         self.assertEqual(self.campus.timetable.slots("R102"), [(P1, PERIODS.index("n"))])
         self.assertFalse(self.campus.timetable.is_free("R101", 1, P1, 1))
 
@@ -32,13 +32,13 @@ class TestService(unittest.TestCase):
         self.assertEqual([s for _, s, _ in self.nav.free_rooms(1, P1, 2, 20)], [None])
 
     def test_free_until_and_order(self):
-        # 星期二第 y 節起：R201 第 5 節有課，R101、R102 星期二整天沒課
+        # 星期二從第 y 節開始查：R201 第 5 節有課，R101、R102 星期二整天沒課
         y = PERIODS.index("y")
         r = self.nav.free_rooms(2, y, 1, 20, origin="A1_h1")
         self.assertEqual([(x.room_id, u) for x, _, u in r],
                          [("R101", len(PERIODS)), ("R102", len(PERIODS)), ("R201", PERIODS.index("5"))])
         r = self.nav.free_rooms(2, y, 1, 20, origin="A2_r201", order="long")
-        # 一樣久（整天）的 R101、R102 依距離排：R102 比 R101 近
+        # R101 和 R102 都整天沒課，一樣久，所以照距離排，R102 比較近
         self.assertEqual([x.room_id for x, _, _ in r], ["R102", "R101", "R201"])
         with self.assertRaises(ValueError):
             self.nav.free_rooms(2, y, 1, 20, order="far")
@@ -63,7 +63,7 @@ class TestService(unittest.TestCase):
         plans = self.nav.plan_tour("A1_h1", "A1_h1", ["A1_r102", "A2_r201", "A1_r102", "A1_h1"])
         self.assertEqual([p.name for p in plans], ["暴力列舉", "貪婪法", "Held–Karp"])
         best = plans[2]
-        self.assertEqual(best.cost, 28 + 47 + 59)  # h1→r102 28、r102→st→st2→r201 8+30+9、r201→h1 59
+        self.assertEqual(best.cost, 28 + 47 + 59)  # 手算：h1 到 r102 是 28 秒，r102 經樓梯到 r201 是 8+30+9 秒，r201 回 h1 是 59 秒
         self.assertEqual(len(best.legs), 3)
         self.assertEqual(best.legs[0][0], "A1_h1")
         self.assertEqual(best.legs[-1][-1], "A1_h1")
@@ -79,7 +79,7 @@ class TestService(unittest.TestCase):
             self.nav.nearest("A1_h1", 1, 0, 1, 1, finder="BFS")
 
     def bad_data(self, file, extra_row, pattern, more=()):
-        """複製 mini 資料，在 file 最後加一列壞資料（more 是其他要先加的 (檔名, 列)），確認丟 DataError。"""
+        """複製一份小地圖資料，在 file 最後加一列有問題的資料，確認讀檔時會丟 DataError。more 是其他要先加進去的列。"""
         d = Path(tempfile.mkdtemp())
         try:
             for f in MINI.iterdir():
@@ -108,12 +108,12 @@ class TestService(unittest.TestCase):
         r = self.nav.free_rooms(1, PERIODS.index("5"), 1, 20, building="B")
         self.assertEqual(r, [])
         g = self.campus.graph
-        for i in range(3):  # 湊出 9 個不同的中間點
+        for i in range(3):  # 湊出 9 個不同的中間地點（超過上限 8 個）
             g.add_node(f"extra{i}", "A", 1, 0, 0, "poi")
             g.add_edge(f"extra{i}", "A1_h1", 1)
         stops = [n for n in g.nodes() if n not in ("A1_h1", "A2_r201")]
         self.assertEqual(len(stops), 7)
-        plans = self.nav.plan_tour("A1_h1", "A2_r201", stops + ["A2_r201"])  # 終點混在 stops 裡要去掉
+        plans = self.nav.plan_tour("A1_h1", "A2_r201", stops + ["A2_r201"])  # 終點也被勾在中間地點裡時，要自動去掉
         self.assertEqual(len(plans[2].order), 7)
         self.assertNotIn("A2_r201", plans[2].order)
         g.add_node("extra3", "A", 1, 0, 0, "poi")

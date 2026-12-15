@@ -1,8 +1,10 @@
-"""把 data/courses_raw.csv（課程網）、data/buildings.csv（大樓代碼和位置）、data/pois.csv（餐廳、自習區）、data/osm_campus.json（OpenStreetMap
-道路和大樓輪廓）轉成主程式讀的四個 CSV，加上畫地圖用的 data/map_shapes.json。
+"""把抓下來的原始資料轉成主程式要讀的檔案。
+輸入：data/courses_raw.csv（課程）、data/buildings.csv（大樓代碼和位置）、data/pois.csv（餐廳、自習區）、
+data/osm_campus.json（OpenStreetMap 的道路和大樓輪廓）。輸出：四個 CSV，以及畫地圖用的 data/map_shapes.json。
 
-只取光復校區 [GF]。走路的圖用 OSM 的步道、樓梯、車道：路口是點、兩個路口之間的整段路是一條 edge（秒數＝實際長度 ÷ 1.2
-公尺/秒，樓梯 ×1.5）。每棟大樓一個點，接到離大樓輪廓最近的路口；教室接在自己大樓的點上，上下樓用固定秒數估。
+只取光復校區的課。步行地圖用 OSM 的步道、樓梯和車道：路口是點，兩個路口之間的一整段路是一條邊，
+秒數是實際長度除以 1.2 公尺/秒，樓梯再乘 1.5。每棟大樓一個點，接到離大樓最近的路口；教室接在自己的大樓上，
+上下樓用固定秒數估計。
 用法：python tools/build_data.py
 """
 import csv
@@ -19,33 +21,33 @@ from src.models import PERIODS  # noqa: E402
 
 DATA = ROOT / "data"
 DAY = {"M": 1, "T": 2, "W": 3, "R": 4, "F": 5, "S": 6, "U": 7}
-ALIAS = {"AB": ("A", -1), "F": ("HB", None)}  # 綜合一館地下室算綜合一館 B1；F 是人社二館舊代碼
-SKIP = {"PE"}
-OSM_NAME = {"AD": "中正堂", "HB": "人社二舘", "EV": "環境工程"}  # buildings.csv 名稱和 OSM 不同的大樓  # 體育課場地，不是教室
-WALK = 1.2       # 公尺/秒，一般走路
-STEPS = 1.5      # 樓梯比平路慢的倍數（估計）
+ALIAS = {"AB": ("A", -1), "F": ("HB", None)}  # AB 是綜合一館地下室，算成綜合一館 B1；F 是人社二館的舊代碼
+SKIP = {"PE"}  # 體育課場地，不是教室
+OSM_NAME = {"AD": "中正堂", "HB": "人社二舘", "EV": "環境工程"}  # 這幾棟在 OpenStreetMap 上的名字和 buildings.csv 不同
+WALK = 1.2       # 公尺/秒，一般走路速度
+STEPS = 1.5      # 走樓梯比平路慢幾倍（估計值）
 WALKABLE = {"footway", "service", "steps", "corridor", "tertiary", "tertiary_link", "path", "unclassified",
             "residential", "pedestrian", "track", "secondary", "living_street"}
-ENTER = 20       # 從大樓門口走到一樓教室的秒數（估計）
-PER_FLOOR = 18   # 每上下一層多的秒數（估計）
+ENTER = 20       # 從大樓門口走到一樓教室要幾秒（估計值）
+PER_FLOOR = 18   # 每上下一層多花幾秒（估計值）
 SEG = re.compile(r"([MTWRFSU0-9yznabcd]+)-(.+)\[GF\]")
 
 
 def parse_floor(rest):
-    """教室代碼去掉大樓代碼後剩的部分 → 樓層；猜不出回傳 None。"""
+    """從教室代碼（去掉大樓代碼後的部分）推出樓層，推不出來就回傳 None。"""
     rest = rest.lstrip("-")
     if rest[:1] in ("B", "b"):
         return -1
     if rest.upper().startswith("PC"):
-        return 1  # shortcut: 電腦教室（例如 CS-PC2）課程網沒寫樓層，先當一樓，有人確認再改
+        return 1  # 電腦教室（例如 CS-PC2）課程網沒寫樓層，先當成一樓
     m = re.match(r"(\d)\d\d", rest)
     if m:
-        return int(m.group(1)) or 1  # shortcut: 0 開頭（例如 015）當一樓，實際可能是地下或夾層
+        return int(m.group(1)) or 1  # 0 開頭的（例如 015）先當成一樓，實際上可能是地下室或夾層
     return None
 
 
 def parse_time(t):
-    """'M34W2' → [(1, ['3','4']), (3, ['2'])]"""
+    """把課程網的時間字串拆成每天上哪幾節，例如 'M34W2' 會變成 [(1, ['3','4']), (3, ['2'])]。"""
     out, day = [], None
     for ch in t:
         if ch in DAY:
@@ -57,7 +59,7 @@ def parse_time(t):
 
 
 def runs(codes):
-    """節次代碼拆成連續的 (起, 迄) 段。"""
+    """把一天的節次拆成幾段連續的 (開始, 結束)。"""
     idx = sorted(PERIODS.index(c) for c in set(codes) if c in PERIODS)
     out = []
     for i in idx:
@@ -69,7 +71,7 @@ def runs(codes):
 
 
 def build_walk_graph(blds, used, xy, proj):
-    """OSM 道路 → 路口圖（兩個路口之間的路縮成一條 edge），再接上每棟大樓。回傳 (nodes, edges, shapes)。"""
+    """把 OSM 的道路轉成步行地圖：兩個路口之間的路變成一條邊，再把每棟大樓接上去。回傳點、邊和畫地圖用的形狀。"""
     osm = json.load(open(DATA / "osm_campus.json", encoding="utf-8"))["elements"]
     ways, outlines = [], []
     for e in osm:
@@ -81,13 +83,13 @@ def build_walk_graph(blds, used, xy, proj):
             outlines.append((tags.get("name", ""), [proj(*q) for q in pts]))
         elif tags.get("highway") in WALKABLE:
             ways.append((tags["highway"], pts))
-    # 路口：被兩條以上的路用到、或是路的端點
+    # 路口是被兩條以上的路共用的點，或是路的端點
     use = defaultdict(int)
     for _, pts in ways:
         for i, q in enumerate(pts):
             use[q] += 2 if i in (0, len(pts) - 1) else 1
     junction = {q for q, n in use.items() if n >= 2}
-    best = {}  # (路口a, 路口b) → (秒數, 形狀)
+    best = {}  # 記錄每對路口之間的秒數和路的形狀
     for kind, pts in ways:
         seg = [pts[0]]
         for q in pts[1:]:
@@ -107,7 +109,7 @@ def build_walk_graph(blds, used, xy, proj):
     for a, b in best:
         adj[a].add(b)
         adj[b].add(a)
-    # 只留最大的連通區
+    # 只留下最大的一塊連通區域
     seen, comps = set(), []
     for s in adj:
         if s in seen:
@@ -129,8 +131,8 @@ def build_walk_graph(blds, used, xy, proj):
         if a in main and b in main:
             edges.append((ids[a], ids[b], math.ceil(cost)))
             edge_shapes[f"{ids[a]}|{ids[b]}"] = [[round(x, 1), round(y, 1)] for x, y in shape]
-    # 大樓：①名字對到 OSM 輪廓（OSM_NAME 是名字不同的別名）②包含大樓座標、或邊線在 15 公尺內的輪廓
-    # ③都沒有就不配輪廓，大樓點放在 buildings.csv 的座標（地圖上畫成一個方塊）。接到離大樓最近的路口
+    # 幫每棟大樓找 OSM 輪廓：先用名字對（OSM_NAME 是名字不同的大樓），對不到再找包住大樓座標、或邊線在 15 公尺內的輪廓。
+    # 都找不到就不配輪廓，用 buildings.csv 的座標（地圖上畫成方塊）。最後接到離大樓最近的路口
     def centroid(poly):
         return sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly)
 
@@ -178,13 +180,13 @@ def build_walk_graph(blds, used, xy, proj):
         door = min(main, key=lambda q: min(math.dist(pxy[q], p) for p in poly))
         gap = min(math.dist(pxy[door], p) for p in poly)
         nodes.append((f"BLD_{c}", c, 1, round(cx, 1), round(cy, 1), "building"))
-        cost = math.ceil(math.dist((cx, cy), pxy[door]) / WALK)  # 從路口走進大樓中心
+        cost = math.ceil(math.dist((cx, cy), pxy[door]) / WALK)  # 從路口走到大樓中心
         edges.append((ids[door], f"BLD_{c}", cost))
         edge_shapes[f"{ids[door]}|BLD_{c}"] = [[round(pxy[door][0], 1), round(pxy[door][1], 1)],
                                                [round(cx, 1), round(cy, 1)]]
         bld_shapes.append({"code": c, "name": name, "door_gap_m": round(gap, 1),
                            "pts": [[round(x, 1), round(y, 1)] for x, y in poly]})
-    # 餐廳、自習區（data/pois.csv，手選自 OSM）：一個點，接到最近的路口
+    # 餐廳和自習區（data/pois.csv，從 OSM 手動挑的）各是一個點，接到最近的路口
     pois = []
     for r in csv.DictReader(open(DATA / "pois.csv", encoding="utf-8")):
         x, y = proj(float(r["lat"]), float(r["lon"]))
@@ -213,7 +215,7 @@ def main():
     rooms, occ, skipped = {}, [], defaultdict(int)
     for r in csv.DictReader(open(DATA / "courses_raw.csv", encoding="utf-8")):
         limit = int(r["num_limit"] or 0)
-        if not 0 < limit < 999:  # 9999 代表不限人數，改用實際修課人數
+        if not 0 < limit < 999:  # 人數上限寫 9999 代表不限人數，改用實際修課人數
             limit = int(r["reg_num"] or 0)
         for seg in r["cos_time"].split(","):
             m = SEG.fullmatch(seg.strip())

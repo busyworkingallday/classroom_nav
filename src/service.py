@@ -1,4 +1,4 @@
-"""功能入口 Navigator：F1 空教室查詢、F2 最近空教室路線、F3 多站行程。GUI 只呼叫這支。"""
+"""功能入口 Navigator，提供查空教室、找最近的空教室和多站行程三個功能。介面只呼叫這裡。"""
 import math
 import time
 
@@ -10,10 +10,10 @@ INF = math.inf
 
 
 class NearestResult:
-    """F2 結果：room、seconds、path、expanded（三種方法各一個數字）、free_rooms（地圖標綠色用）。"""
+    """找最近空教室的結果：哪一間、要走幾秒、路線、三種找路方法各展開幾個點，以及所有空教室（地圖上標綠色用）。"""
 
     def __init__(self, room, seconds, path, expanded, free_rooms):
-        """時間複雜度：O(1)；空間複雜度：O(1)"""
+        """記下找最近空教室的結果。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.room = room
         self.seconds = seconds
         self.path = path
@@ -22,10 +22,10 @@ class NearestResult:
 
 
 class TourPlan:
-    """F3 一種方法的結果：name、order（節點 id）、cost、legs（每段節點 list）、ms、optimal、timed_out。"""
+    """多站行程裡一種方法的結果：方法名稱、走訪順序、總秒數、每一段的路線、花了幾毫秒、是否保證最短、有沒有超時。"""
 
     def __init__(self, name, order, cost, legs, ms, optimal, timed_out):
-        """時間複雜度：O(1)；空間複雜度：O(1)"""
+        """記下一種方法排出的多站行程。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.name = name
         self.order = order
         self.cost = cost
@@ -36,16 +36,16 @@ class TourPlan:
 
 
 class Navigator:
-    """把 Campus 的資料和演算法組成三個功能。所有錯誤都丟 ValueError 或回傳 None，不會讓程式停掉。"""
+    """把資料和演算法組成三個功能。輸入有錯時丟 ValueError 或回傳 None，讓介面可以顯示訊息，不會整個當掉。"""
 
     def __init__(self, campus):
-        """時間複雜度：O(R)；空間複雜度：O(R)"""
+        """接上載入好的資料，整理出教室清單，以及每個地圖點對應哪間教室。時間複雜度：O(R)；空間複雜度：O(R)"""
         self.campus = campus
         self._room_list = list(campus.rooms.values())
         self._room_at = {r.node_id: r for r in self._room_list}
 
     def places(self):
-        """選「我在哪」和多站地點用：[(node_id, 顯示名稱)]。全校地圖列大樓和 poi；沒有大樓點的室內圖列教室和 poi。
+        """列出可以選的地點和顯示名稱，給「我在哪」和多站行程的選單用。全校地圖列大樓、餐廳和自習區；沒有大樓點的小地圖改列教室。
 
         時間複雜度：O(R + V)
         空間複雜度：O(R + V)
@@ -56,7 +56,7 @@ class Navigator:
         return out + [(n, n) for n in g.nodes(kind="poi")]
 
     def label(self, node_id):
-        """地圖點的顯示名稱：大樓「ED 工程四館」、教室用教室代碼。
+        """地圖上一個點的顯示名稱，大樓顯示成「ED 工程四館」，教室顯示代碼。
 
         時間複雜度：O(1)
         空間複雜度：O(1)
@@ -74,11 +74,11 @@ class Navigator:
             raise ValueError(f"地圖上沒有這個地點：{node_id}")
 
     def free_rooms(self, day, start, length, people, origin=None, building=None, order="near"):
-        """F1：符合條件的空教室 [(Room, 秒數, 空到第幾節)]。
+        """查空教室：回傳符合條件的教室，附上走過去的秒數和可以用到第幾節。
 
-        有 origin 時算步行秒數（沒有就是 None）。order="near" 由近到遠；order="long" 可以用最久的在前，
-        一樣久的再由近到遠（先依距離排、再依可用時間排，merge sort 穩定所以第一次的順序會留下來）。
-        「空到第幾節」是當天下一堂課開始的節次索引，之後都沒課就是 len(PERIODS)。
+        有給出發點才算步行秒數，沒給就是 None。order="near" 由近到遠排；order="long" 可以用最久的排前面，
+        一樣久的再由近到遠。做法是先依距離排、再依可用時間排，因為 merge sort 穩定，第一次排的順序會留下來。
+        「可以用到第幾節」是當天下一堂課開始的節次索引，之後都沒課就是 len(PERIODS)。
         時間複雜度：O(R log k + R log R)，有 origin 再加 O((V + E) log V)
         空間複雜度：O(R + V)
         """
@@ -99,7 +99,7 @@ class Navigator:
         return rows
 
     def route(self, origin, goal, finder="A*"):
-        """從 origin 走到 goal 的路線（GUI 點清單上某間教室時用），並回傳三種方法各展開幾個點。
+        """算從 origin 走到 goal 的路線，並回傳三種找路方法各展開幾個點。在介面上點清單裡的教室時會用到。
 
         時間複雜度：O((V + E) log V)，DijkstraList 是 O(V²)
         空間複雜度：O(V + E)
@@ -112,7 +112,7 @@ class Navigator:
         return results[finder], {name: r.expanded for name, r in results.items()}
 
     def nearest(self, origin, day, start, length, people, finder="A*"):
-        """F2：從 origin 走過去最近的空教室和路線；沒有空教室或都走不到回傳 None。
+        """找從 origin 走過去最近的空教室和路線。沒有空教室或都走不到就回傳 None。
 
         時間複雜度：O(R log k + (V + E) log V)，再加三種方法各找一次路（DijkstraList 是 O(V²)）
         空間複雜度：O(R + V + E)
@@ -132,7 +132,7 @@ class Navigator:
                              {name: r.expanded for name, r in results.items()}, free)
 
     def plan_tour(self, start, end, stops, time_limit=5.0):
-        """F3：S → 2–8 個中間地點 → T 的走訪順序，三種方法各一個 TourPlan。
+        """多站行程：從起點經過 2–8 個地點再到終點，用三種方法各排一次順序。
 
         時間複雜度：O(k (V + E) log V + k! · k + k² · 2ᵏ)（距離表＋暴力法，暴力法有時間上限＋Held–Karp）
         空間複雜度：O(k V + k · 2ᵏ)

@@ -1,17 +1,17 @@
-"""排序與搜尋：merge sort（沿用自塔防專題）、lower_bound 迴圈版與遞迴版、線性對照組。"""
+"""排序和搜尋：merge sort（沿用塔防專題）、迴圈版和遞迴版的 binary search，以及拿來比較用的線性搜尋。"""
 
 
 def merge_sort(items, key=None, reverse=False):
-    """穩定的 merge sort，回傳新 list，不改動輸入。
+    """merge sort，回傳排好的新 list，不改原本的 list。排序是穩定的。
 
-    reverse=True 時同 key 的元素仍維持原本先後。
-    時間複雜度：O(n log n)（最好、平均、最差皆同）
-    空間複雜度：O(n)（輔助 list 與遞迴堆疊 O(log n)）
+    reverse=True 時由大到小排，一樣大的元素仍保持原本的先後。
+    時間複雜度：O(n log n)，最好和最差都一樣
+    空間複雜度：O(n)，另外遞迴要 O(log n)
     """
     kf = key if key is not None else (lambda x: x)
     pairs = [(kf(x), x) for x in items]
 
-    # 「a 必須排在 b 前面」才取右邊；相等時取左邊，這樣才穩定。
+    # 一樣大的時候先拿左邊的，排序才會穩定。
     if reverse:
         right_first = lambda a, b: b[0] > a[0]
     else:
@@ -39,9 +39,9 @@ def merge_sort(items, key=None, reverse=False):
 
 
 def lower_bound(seq, target, key):
-    """迴圈版 binary search：回傳第一個 key(seq[i]) >= target 的位置，都比較小時回傳 len(seq)。
+    """迴圈版 binary search：找第一個 key(seq[i]) >= target 的位置，全部都比較小就回傳 len(seq)。
 
-    seq 必須依 key 由小到大排好。
+    seq 要先依 key 由小到大排好。
     時間複雜度：O(log n)
     空間複雜度：O(1)
     """
@@ -56,10 +56,10 @@ def lower_bound(seq, target, key):
 
 
 def lower_bound_rec(seq, target, key, lo=0, hi=None):
-    """遞迴版 binary search，結果和 lower_bound 一樣。
+    """遞迴版的 binary search，結果和 lower_bound 一樣。
 
     時間複雜度：O(log n)
-    空間複雜度：O(log n)（遞迴堆疊）
+    空間複雜度：O(log n)，遞迴的深度
     """
     if hi is None:
         hi = len(seq)
@@ -72,7 +72,7 @@ def lower_bound_rec(seq, target, key, lo=0, hi=None):
 
 
 def linear_first(seq, target, key):
-    """對照組：從頭掃，回傳第一個 key(seq[i]) >= target 的位置，沒有就回傳 len(seq)。
+    """線性搜尋，拿來和 binary search 比速度：從頭一個一個看，找第一個 key(seq[i]) >= target 的位置，找不到就回傳 len(seq)。
 
     時間複雜度：O(n)
     空間複雜度：O(1)

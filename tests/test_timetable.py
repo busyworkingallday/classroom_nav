@@ -41,8 +41,8 @@ class TestTimetable(unittest.TestCase):
         tt = tt_with(("R", 1, 4, 5), ("R", 1, 8, 9), ("R", 2, 0, 0))
         self.assertEqual(tt.free_until("R", 1, 0), 4)
         self.assertEqual(tt.free_until("R", 1, 6), 8)
-        self.assertEqual(tt.free_until("R", 1, 10), P)   # 今天之後都沒課（隔天第 0 節有課不算）
-        self.assertEqual(tt.free_until("R", 1, 4), 4)    # 正在上課：空到現在（等於沒空）
+        self.assertEqual(tt.free_until("R", 1, 10), P)   # 今天之後都沒課；隔天第 0 節有課不算
+        self.assertEqual(tt.free_until("R", 1, 4), 4)    # 正在上課的話，可以用到的節次就是現在這一節，等於沒空
         self.assertEqual(tt.free_until("X", 3, 2), P)
 
     def test_current_period(self):

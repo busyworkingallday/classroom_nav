@@ -1,4 +1,4 @@
-"""Generate the classroom_nav program-design diagrams (diagram-design skill, Paper Slides skin, slide-16x9)."""
+"""畫報告用的程式設計圖（分層圖、UML、流程圖、資料管線圖），輸出 16:9 的 HTML 和 PNG。"""
 import sys
 import unicodedata
 from pathlib import Path
@@ -7,16 +7,16 @@ from html import escape
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 
-# ---- Paper Slides tokens (light) ----
+# 配色：白底、深灰字、紅色強調
 PAPER, PAPER2, INK, MUTED, SOFT = "#FFFFFF", "#F3F1EF", "#1C1A1D", "#5F5A62", "#6B6570"
 RULE, RULE_SOLID, ACCENT, ACCENT_TINT, LINK = "rgba(28,26,29,0.12)", "#C9C4C8", "#B8341F", "#FDF1EE", "#2e5aa8"
 SANS = "'Helvetica Neue', Arial, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif"
 MONO = "Menlo, ui-monospace, 'PingFang TC', 'Noto Sans Mono CJK TC', monospace"
 SERIF = "Georgia, 'Noto Serif TC', 'PingFang TC', serif"
 W, H = 1280, 720
-NAME, SUB, LBL = 16, 12, 12  # presentation ramp
+NAME, SUB, LBL = 16, 12, 12  # 字級：名稱、副標、箭頭標籤
 
-KINDS = {  # node treatment -> fill, stroke, dash
+KINDS = {  # 每種方框的填色、框線顏色、虛線樣式
     "focal": (ACCENT_TINT, ACCENT, None),
     "backend": ("#ffffff", INK, None),
     "store": ("rgba(28,26,29,0.05)", MUTED, None),
@@ -30,7 +30,7 @@ def cjk(s):
 
 
 def tw(s, size, mono=False):
-    """style-guide width budget: wide chars 1em, others 0.60em sans / 0.62em mono."""
+    """估計一段字有多寬：中文字算 1 個字寬，其他字元算 0.6 個字寬（等寬字型 0.62）。"""
     return sum(size if unicodedata.east_asian_width(c) in "WF" else size * (0.62 if mono else 0.60) for c in s)
 
 
@@ -38,11 +38,11 @@ class Diagram:
     def __init__(self, slug):
         self.slug = slug
         self.zones, self.arrows, self.nodes, self.labels, self.extra = [], [], [], [], []
-        self.rects = {}  # node id -> (x, y, w, h)
-        self.masks = []  # label mask rects
-        self.segs = []   # (seg, src, dst)
+        self.rects = {}  # 每個方框的位置和大小
+        self.masks = []  # 箭頭標籤底下的遮罩範圍
+        self.segs = []   # 每條線段和它連接的兩個方框
 
-    # ---------- primitives ----------
+    # ---------- 基本圖形 ----------
     def text(self, x, y, s, size, fill=INK, weight=400, mono=False, anchor="middle", italic=False, family=None):
         fam = family or (MONO if mono else SANS)
         st = ' font-style="italic"' if italic else ""
@@ -102,7 +102,7 @@ class Diagram:
         self.nodes.append("\n".join(out))
 
     def uml(self, nid, x, y, w, file, name, attrs=(), ops=(), abstract=False, focal=False):
-        """UML class box: file/stereotype line + name band, attribute and operation compartments."""
+        """畫一個 UML 類別方框：上面是檔名和類別名稱，下面分成屬性和方法兩格。"""
         band = 52
         comps = [c for c in (attrs, ops) if c]
         h = band + sum(len(c) * 18 + 16 for c in comps)
@@ -155,7 +155,7 @@ class Diagram:
             self.segs.append(((a, b), src, dst))
 
     def label(self, cx, cy, s, color=SOFT):
-        """Arrow label centred at (cx, cy) on an opaque mask. CJK switches to 12px sans 500."""
+        """在 (cx, cy) 放箭頭標籤，底下墊一塊不透明的遮罩避免和線重疊。"""
         mono = not cjk(s)
         w = -(-(tw(s, LBL, mono) + 8) // 4) * 4
         h = 16
@@ -170,7 +170,7 @@ class Diagram:
             self.masks.append((x, y + i * 22 - size, tw(s, size), size + 4, s))
             assert x + tw(s, size) <= W - 40, f"{self.slug} callout too wide: {s}"
 
-    # ---------- checks ----------
+    # ---------- 檢查方框和線有沒有重疊 ----------
     def check(self):
         def inter(a, b, pad=0):
             ax, ay, aw, ah = a
@@ -191,7 +191,7 @@ class Diagram:
         for nid, (x, y, w, h) in self.rects.items():
             assert 40 <= x and x + w <= W - 40 and 40 <= y and y + h <= H - 80, f"{self.slug}: {nid} outside safe area"
 
-    # ---------- legend + page ----------
+    # ---------- 圖例和輸出頁面 ----------
     def legend(self, items):
         y = 652
         out = [f'<line x1="40" y1="{y}" x2="{W - 40}" y2="{y}" stroke="rgba(28,26,29,0.10)" stroke-width="0.8"/>',
@@ -292,7 +292,7 @@ UML_LEGEND = [
     ("arrow", (INK, "4,3", "open", None), "相依（使用）"),
 ]
 
-# ======================= 01 layers =======================
+# ======================= 01 系統分層圖 =======================
 d = Diagram("layers")
 d.zone(320, 268, 864, 172, "核心：資料模型與演算法（不 import PyQt6）")
 d.arrow([(752, 112), (752, 152)], "ui", "nav", ACCENT, end="arrow-accent")
@@ -330,9 +330,9 @@ d.write("Architecture · 交大空教室導航", "系統分層總覽：誰呼叫
         "main.py 用 loader 讀 data/ 建出 Campus，gui 透過 service.Navigator 使用三個功能，Navigator 再呼叫 models、graph、pathfinding、tour，最底層是手寫的 structures 與 sorting。",
         "01_layers.html")
 
-# ======================= 02 UML model =======================
+# ======================= 02 資料模型 UML =======================
 d = Diagram("uml-model")
-# relationships first
+# 先畫關係線，方框蓋在線的上面
 d.arrow([(432, 108), (512, 108)], "nav", "campus", INK, end=None, start="dia-open")
 d.label(492, 92, "1")
 d.arrow([(784, 108), (976, 108)], "campus", "graph", INK, end=None, start="dia")
@@ -372,7 +372,7 @@ d.write("UML class · 交大空教室導航", "UML 類別圖 A：資料模型與
         "Navigator 持有 Campus；Campus 擁有 CampusGraph、Timetable 和所有 Building、Room；Building 持有自己的 Room；Timetable 用 Room 篩出空教室。",
         "02_uml_model.html")
 
-# ======================= 03a UML strategy: PathFinder =======================
+# ======================= 03a 策略模式 UML：找路 PathFinder =======================
 d = Diagram("uml-path")
 for (sx, ax) in ((420, 640), (720, 720), (1020, 800)):
     pts = [(sx, 232), (sx, 196), (ax, 196), (ax, 160)] if sx != ax else [(sx, 232), (sx, 160)]
@@ -399,7 +399,7 @@ d.write("UML class · 交大空教室導航", "UML 類別圖 B-1：找路的策�
         "抽象類別 PathFinder 有 DijkstraHeap、DijkstraList、AStar 三個子類別，find() 都回傳 PathResult；DijkstraHeap 與 AStar 用 MinHeap，路線用 Stack 倒推。",
         "03a_uml_strategy_path.html")
 
-# ======================= 03b UML strategy: RouteOrderer =======================
+# ======================= 03b 策略模式 UML：多站排序 RouteOrderer =======================
 d = Diagram("uml-tour")
 for (sx, ax) in ((340, 580), (640, 640), (940, 700)):
     pts = [(sx, 232), (sx, 196), (ax, 196), (ax, 160)] if sx != ax else [(sx, 232), (sx, 160)]
@@ -425,7 +425,7 @@ d.write("UML class · 交大空教室導航", "UML 類別圖 B-2：多站排序�
         "抽象類別 RouteOrderer 有 BruteForce、Greedy、HeldKarp 三個子類別，solve(matrix) 都回傳 TourResult。",
         "03b_uml_strategy_tour.html")
 
-# ======================= 04 flowchart =======================
+# ======================= 04 查詢流程圖 =======================
 d = Diagram("flow")
 d.zone(40, 40, 780, 588, "F1 查空教室（QueryTab.run_free → Navigator.free_rooms）")
 d.zone(860, 40, 380, 588, "F2 畫路線（QueryTab.show_route）")
@@ -457,7 +457,7 @@ d.write("Flowchart · 交大空教室導航", "流程圖：F1 查空教室 → F
         "使用者選好條件後檢查輸入，Timetable 依容量和二分搜尋篩出空教室，dijkstra_all 算步行秒數，free_until 算可用到第幾節，merge_sort 排序成清單；點一間就用 Navigator.route 找路並畫在地圖上。",
         "04_flow_query.html")
 
-# ======================= 05 pipeline =======================
+# ======================= 05 資料管線圖 =======================
 d = Diagram("pipeline")
 d.zone(40, 64, 264, 272, "網路")
 d.zone(40, 392, 1200, 236, "主程式不連網：只讀 data/ 的本機檔案", kind="security")

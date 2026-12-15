@@ -10,7 +10,7 @@ INF = math.inf
 
 class TestTour(unittest.TestCase):
     def test_hand_three_stops(self):
-        # 0 = S, 1..3 = 地點, 4 = T。手算：S→2→1→3→T = 2+1+1+2 = 6，其他順序都比較大
+        # 0 是起點，1–3 是中間地點，4 是終點。手算最短是 S→2→1→3→T，2+1+1+2 = 6
         M = [[0, 5, 2, 9, 9],
              [5, 0, 1, 1, 5],
              [2, 1, 0, 9, 9],
@@ -32,13 +32,13 @@ class TestTour(unittest.TestCase):
                 self.assertEqual(sorted(h.order), list(range(1, k + 1)))
                 self.assertGreaterEqual(g.cost + 1e-9, h.cost)
                 greedy_worse += g.cost > h.cost + 1e-9
-        self.assertGreater(greedy_worse, 0)  # Demo 要看得到貪婪法有時比較差
+        self.assertGreater(greedy_worse, 0)  # 展示時要看得出貪婪法有時候比較差
 
     def test_k0_and_s_equals_t(self):
         M = [[0, 7], [7, 0]]
         for cls in (BruteForce, Greedy, HeldKarp):
             self.assertEqual(cls().solve(M).cost, 7)
-        M = [[0, 3, 4, 0], [3, 0, 5, 3], [4, 5, 0, 4], [0, 3, 4, 0]]  # S 和 T 同一點
+        M = [[0, 3, 4, 0], [3, 0, 5, 3], [4, 5, 0, 4], [0, 3, 4, 0]]  # 起點和終點是同一個地方
         self.assertEqual(HeldKarp().solve(M).cost, 12)
 
     def test_unreachable_end(self):

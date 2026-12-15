@@ -75,10 +75,10 @@ class TestQueue(unittest.TestCase):
             q.enqueue(i)
         for _ in range(5):
             q.dequeue()          # head 前進到 5
-        for i in range(6, 13):   # 填滿並繞回，第 9 個元素時觸發擴充
+        for i in range(6, 13):   # 一直加到繞回開頭，加第 9 個時會擴充
             q.enqueue(i)
         self.assertEqual(len(q), 8)
-        q.enqueue(13)            # 此時 head 在中間、tail 已繞回，且已滿
+        q.enqueue(13)            # 這時 head 在陣列中間，tail 已經繞回開頭，而且陣列滿了
         self.assertEqual([q.dequeue() for _ in range(len(q))], list(range(5, 14)))
 
     def test_random_against_list(self):

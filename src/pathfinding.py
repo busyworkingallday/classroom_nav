@@ -1,4 +1,4 @@
-"""找路：PathFinder 抽象類別和三個子類別（Dijkstra + heap、Dijkstra + 線性找最小、A*），以及找最近目標。"""
+"""找路：PathFinder 抽象類別和三種找路方法（Dijkstra 配 heap、Dijkstra 線性找最小、A*），以及找最近的目標。"""
 import math
 from abc import ABC, abstractmethod
 
@@ -8,10 +8,10 @@ INF = math.inf
 
 
 class PathResult:
-    """找路結果：cost（到不了是 inf）、path（節點 list，到不了是 []）、expanded（真的展開的點數）。"""
+    """找路的結果：cost 是總秒數，path 是經過的點，expanded 是展開了幾個點。走不到時 cost 是 inf、path 是空的。"""
 
     def __init__(self, cost, path, expanded):
-        """時間複雜度：O(1)；空間複雜度：O(1)"""
+        """記下找路的結果。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.cost = cost
         self.path = path
         self.expanded = expanded
@@ -21,7 +21,7 @@ class PathResult:
 
 
 def _rebuild(prev, start, goal):
-    """用 Stack 從 goal 沿著 prev 倒推回 start，回傳 start→goal 的節點 list。"""
+    """用 Stack 從終點沿著 prev 往回推到起點，再倒出來得到從起點到終點的路線。"""
     s = Stack()
     u = goal
     while u != start:
@@ -35,13 +35,13 @@ def _rebuild(prev, start, goal):
 
 
 class PathFinder(ABC):
-    """找路方法的共同介面：find(graph, start, goal) -> PathResult，目標被拿出來就停。"""
+    """所有找路方法的共同介面。子類別實作 find，終點一被拿出來就停。"""
 
     name = ""
 
     @abstractmethod
     def find(self, graph, start, goal):
-        """回傳 start 到 goal 的最短路線。
+        """回傳從 start 走到 goal 的最短路線。
 
         時間複雜度：見子類別
         空間複雜度：O(V)
@@ -49,29 +49,29 @@ class PathFinder(ABC):
 
 
 class DijkstraHeap(PathFinder):
-    """Dijkstra，用自己寫的 MinHeap 拿最小。"""
+    """Dijkstra，用自己寫的 MinHeap 拿出目前最近的點。"""
 
     name = "Dijkstra(heap)"
 
     def find(self, graph, start, goal):
-        """時間複雜度：O((V + E) log V)；空間複雜度：O(V + E)（heap 裡可能有舊紀錄）"""
+        """用 heap 版 Dijkstra 找最短路。時間複雜度：O((V + E) log V)；空間複雜度：O(V + E)，heap 裡可能有過時的紀錄"""
         return _dijkstra_until(graph, start, lambda u: u == goal)
 
 
 class DijkstraList(PathFinder):
-    """Dijkstra，每次線性掃全部還沒確定的點找最小（不用 heap）。"""
+    """Dijkstra 的對照版本：不用 heap，每次把還沒確定的點全部看一遍找最近的。"""
 
     name = "Dijkstra(list)"
 
     def find(self, graph, start, goal):
-        """時間複雜度：O(V²)；空間複雜度：O(V)"""
+        """用線性找最小的 Dijkstra 找最短路。時間複雜度：O(V²)；空間複雜度：O(V)"""
         dist = {start: 0}
         prev = {}
         done = set()
         expanded = 0
         while True:
             u, best = None, INF
-            for v, d in dist.items():  # 線性找還沒確定、距離最小的點
+            for v, d in dist.items():  # 一個一個看，找還沒確定的點裡距離最小的
                 if v not in done and d < best:
                     u, best = v, d
             if u is None:
@@ -87,12 +87,12 @@ class DijkstraList(PathFinder):
 
 
 class AStar(PathFinder):
-    """A*：heap 依 f = g + h 排，h 用 graph.heuristic（不高估）。"""
+    """A*：heap 依 f = g + h 排序，g 是已走的秒數，h 是到終點的估計值（不會高估）。"""
 
     name = "A*"
 
     def find(self, graph, start, goal):
-        """時間複雜度：最差 O((V + E) log V)，展開點數通常比 Dijkstra 少；空間複雜度：O(V + E)"""
+        """用 A* 找最短路。時間複雜度：最差 O((V + E) log V)，通常展開的點比 Dijkstra 少；空間複雜度：O(V + E)"""
         dist = {start: 0}
         prev = {}
         heap = MinHeap()
@@ -100,7 +100,7 @@ class AStar(PathFinder):
         expanded = 0
         while not heap.is_empty():
             _, (g, u) = heap.pop()
-            if g > dist[u]:  # 舊紀錄：要用 g 判斷，用 f 會把每個點都跳過
+            if g > dist[u]:  # heap 裡過時的紀錄要跳過。這裡要比 g，比 f 的話每個點都會被跳過
                 continue
             expanded += 1
             if u == goal:
@@ -118,7 +118,7 @@ FINDERS = {f.name: f for f in (DijkstraHeap(), DijkstraList(), AStar())}
 
 
 def dijkstra_all(graph, source):
-    """從 source 跑完整張圖，回傳 (dist, prev)；走不到的點不在 dist 裡。
+    """從 source 對整張地圖跑 Dijkstra，回傳每個點的最短秒數和前一個點。走不到的點不會出現在 dist 裡。
 
     時間複雜度：O((V + E) log V)
     空間複雜度：O(V + E)
@@ -142,7 +142,7 @@ def dijkstra_all(graph, source):
 
 
 def path_from(prev, start, goal):
-    """用 dijkstra_all 的 prev 倒推路線（F3 每一段用）。
+    """用 dijkstra_all 算好的 prev 倒推出路線，多站行程的每一段都用這個。
 
     時間複雜度：O(路線長度)
     空間複雜度：O(路線長度)
@@ -151,7 +151,7 @@ def path_from(prev, start, goal):
 
 
 def _dijkstra_until(graph, start, is_target):
-    """Dijkstra + MinHeap，第一個拿出來、is_target 為真的點就停；找不到回傳 cost inf 的 PathResult。"""
+    """Dijkstra 配 MinHeap，拿出的第一個符合 is_target 的點就停。找不到時 cost 是 inf。"""
     dist = {start: 0}
     prev = {}
     heap = MinHeap()
@@ -159,7 +159,7 @@ def _dijkstra_until(graph, start, is_target):
     expanded = 0
     while not heap.is_empty():
         c, u = heap.pop()
-        if c > dist[u]:  # 舊紀錄，不算展開
+        if c > dist[u]:  # heap 裡過時的紀錄，跳過，不算展開
             continue
         expanded += 1
         if is_target(u):
@@ -173,7 +173,7 @@ def _dijkstra_until(graph, start, is_target):
 
 
 def nearest_target(graph, start, is_target):
-    """Dijkstra 第一個拿出來、is_target(點) 為真的就是最近的目標；找不到回傳 None。
+    """找最近的目標：Dijkstra 由近到遠拿點，第一個符合 is_target 的就是最近的。找不到回傳 None。
 
     時間複雜度：最差 O((V + E) log V)，目標近時提早停
     空間複雜度：O(V + E)
@@ -183,7 +183,7 @@ def nearest_target(graph, start, is_target):
 
 
 def nearest_by_repeat(finder, graph, start, targets):
-    """對照組：每個目標各跑一次 finder，取最近的；沒有走得到的回傳 None。
+    """對照用的做法：每個目標各找一次路，再挑最近的。全部走不到回傳 None。
 
     時間複雜度：R × finder 的時間（R = 目標數）
     空間複雜度：O(V + E)

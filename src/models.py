@@ -1,7 +1,7 @@
-"""資料模型：節次、大樓、教室，以及判斷教室空不空的 Timetable。"""
+"""資料模型：節次、大樓、教室，以及判斷教室有沒有空的 Timetable。"""
 from .sorting import merge_sort, lower_bound, linear_first
 
-# 節次代碼和時間：2026-12-14 從交大課程網 timetable.nycu.edu.tw 的 get_time_code 核對
+# 節次代碼和上課時間，2026-12-14 和交大課程時間表網站核對過
 PERIODS = ("y", "z", "1", "2", "3", "4", "n", "5", "6", "7", "8", "9", "a", "b", "c", "d")
 PERIOD_TIMES = (("06:00", "06:50"), ("07:00", "07:50"), ("08:00", "08:50"), ("09:00", "09:50"),
                 ("10:10", "11:00"), ("11:10", "12:00"), ("12:20", "13:10"), ("13:20", "14:10"),
@@ -11,7 +11,7 @@ P = len(PERIODS)
 
 
 def current_period(now):
-    """now（datetime）→ (星期 1–7, 節次索引)：上課中就是這一節，下課時間算下一節；最後一節結束後回傳 None。
+    """把現在的時間換成 (星期幾, 第幾節)。上課中就算這一節，下課時間算下一節；最後一節結束後回傳 None。
 
     時間複雜度：O(P)
     空間複雜度：O(1)
@@ -24,9 +24,9 @@ def current_period(now):
 
 
 def overlaps(slots, s, e, method="binary"):
-    """slots 是依 start 排好、互不重疊的 (start, end) 區間（含頭含尾）；回傳 [s, e] 是否和任何一段重疊。
+    """判斷 [s, e] 有沒有和 slots 裡任何一段重疊。slots 要依開始時間排好、互不重疊，頭尾都算在區間內。
 
-    找第一個 end >= s 的區間，再看它的 start <= e。
+    做法是用 binary search 找第一個結束時間 >= s 的區間，再看它的開始時間是不是 <= e。
     時間複雜度：binary O(log k)；linear O(k)（k = 區間數）
     空間複雜度：binary O(1)；linear O(1)
     """
@@ -41,10 +41,10 @@ def overlaps(slots, s, e, method="binary"):
 
 
 class Building:
-    """一棟大樓：名稱、樓層數、教室清單、全校統一層和現場樓層的差。"""
+    """一棟大樓，記錄代碼、中文館名、樓層數、教室清單，以及地圖樓層和現場樓層差幾層。"""
 
     def __init__(self, name, floors, floor_offset=0, label=None):
-        """建立大樓，教室清單一開始是空的；label 是中文館名（沒有就用代碼）。
+        """建立一棟大樓，一開始沒有教室。label 是中文館名，沒給就用代碼。
 
         時間複雜度：O(1)
         空間複雜度：O(1)
@@ -72,16 +72,16 @@ class Building:
 
     @property
     def floor_offset(self):
-        """全校統一層 − 現場樓層。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """地圖樓層減掉現場樓層。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__floor_offset
 
     @property
     def rooms(self):
-        """教室清單（複本）。時間複雜度：O(r)；空間複雜度：O(r)"""
+        """回傳教室清單的複本。時間複雜度：O(r)；空間複雜度：O(r)"""
         return list(self.__rooms)
 
     def add_room(self, room):
-        """加入一間教室。
+        """把一間教室加進這棟大樓。
 
         時間複雜度：攤銷 O(1)
         空間複雜度：O(1)
@@ -89,7 +89,7 @@ class Building:
         self.__rooms.append(room)
 
     def local_floor(self, floor):
-        """全校統一層換成現場樓層（地圖上顯示用）。
+        """把地圖樓層換成現場看到的樓層，顯示用。
 
         時間複雜度：O(1)
         空間複雜度：O(1)
@@ -98,7 +98,7 @@ class Building:
 
 
 class Room:
-    """一間教室，屬性只能讀不能改。"""
+    """一間教室。建立之後屬性只能讀，不能改。"""
 
     def __init__(self, room_id, building, floor, capacity, node_id, capacity_estimated=False):
         """建立教室。
@@ -125,7 +125,7 @@ class Room:
 
     @property
     def floor(self):
-        """全校統一層。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """地圖樓層。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__floor
 
     @property
@@ -140,7 +140,7 @@ class Room:
 
     @property
     def node_id(self):
-        """地圖上對應的節點。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """這間教室在地圖上對應的點。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__node_id
 
     def __repr__(self):
@@ -148,10 +148,10 @@ class Room:
 
 
 class Timetable:
-    """每間教室被佔用的時段，存成整數時間軸上的區間 t = (day − 1) × P + 節次索引。"""
+    """記錄每間教室什麼時候有課。星期和節次合成一個整數 t = (星期 − 1) × P + 節次索引，每堂課就是 t 軸上的一個區間。"""
 
     def __init__(self, periods=P):
-        """建立空的課表；periods 是一天幾節（合成資料可以改）。
+        """建立空的課表。periods 是一天有幾節，測試用的合成資料可以改。
 
         時間複雜度：O(1)
         空間複雜度：O(1)
@@ -161,7 +161,7 @@ class Timetable:
         self._frozen = False
 
     def add(self, room_id, day, start, end):
-        """加入一段佔用；start、end 是節次索引（含頭含尾）。不合法丟 ValueError。
+        """加入一堂課佔用的時段。start、end 是節次索引，頭尾都算；不合法就丟 ValueError。
 
         時間複雜度：攤銷 O(1)
         空間複雜度：O(1)
@@ -176,7 +176,7 @@ class Timetable:
         self._slots.setdefault(room_id, []).append((base + start, base + end))
 
     def freeze(self):
-        """每間教室的區間依 start 排好，重疊的合併（合堂課），只相連不重疊的不合併。
+        """資料讀完後呼叫：把每間教室的區間依開始時間排好，重疊的合併（例如合堂課）。只是前後相連的不合併。
 
         時間複雜度：O(N log k)（N = 全部時段數，k = 單間最多時段數）
         空間複雜度：O(N)
@@ -201,7 +201,7 @@ class Timetable:
         return list(self._slots.get(room_id, []))
 
     def _span(self, day, start, length):
-        """查詢條件換成時間軸區間 (s, e)；不合法丟 ValueError。"""
+        """把查詢條件換成 t 軸上的區間 (s, e)，條件不合法就丟 ValueError。"""
         if not self._frozen:
             raise ValueError("要先 freeze()")
         if not 1 <= day <= 7:
@@ -212,7 +212,7 @@ class Timetable:
         return s, s + length - 1
 
     def is_free(self, room_id, day, start, length, method="binary"):
-        """某天從第 start 節起連續 length 節是否都沒人。超出範圍丟 ValueError。
+        """某天從第 start 節起連續 length 節，這間教室是不是都沒課。超出範圍就丟 ValueError。
 
         時間複雜度：binary O(log k)；linear O(k)
         空間複雜度：O(1)
@@ -221,9 +221,9 @@ class Timetable:
         return not overlaps(self._slots.get(room_id, []), s, e, method)
 
     def free_until(self, room_id, day, start):
-        """從第 start 節起，這間教室空到哪一節為止：回傳當天下一堂課開始的節次索引，之後都沒課回傳 P。
+        """從第 start 節起，這間教室可以用到哪一節。回傳當天下一堂課開始的節次索引，之後都沒課就回傳 P。
 
-        用同一個 binary search 找第一個 end ≥ start 的區間，再看它是不是同一天。
+        一樣用 binary search 找第一個結束時間 ≥ start 的區間，再看它是不是同一天。
         時間複雜度：O(log k)
         空間複雜度：O(1)
         """
@@ -236,7 +236,7 @@ class Timetable:
         return self._p
 
     def free_rooms(self, rooms, day, start, length, people, building=None):
-        """篩出容量夠、在指定大樓（可不限）而且那段時間沒人的教室，保持 rooms 原本順序。
+        """篩出容量夠、在指定大樓（可以不限）、那段時間又沒課的教室，順序和 rooms 一樣。
 
         時間複雜度：O(R log k)
         空間複雜度：O(R)

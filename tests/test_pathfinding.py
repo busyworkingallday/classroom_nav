@@ -10,7 +10,7 @@ from src.synthetic import make_campus
 from src.graph import CampusGraph
 
 MINI = Path(__file__).resolve().parent / "fixtures" / "mini"
-# 手算（見 fixtures/mini/edges.csv）：從 A1_h1 出發
+# 答案是手算的（地圖在 fixtures/mini/edges.csv），從 A1_h1 出發
 HAND = {"A1_h1": 0, "A1_r101": 10, "A1_st": 20, "A1_r102": 28, "A2_st": 50, "A2_r201": 59}
 
 
@@ -59,10 +59,10 @@ class TestPathfinding(unittest.TestCase):
                     self.assertEqual(f.find(g, s, t).cost, dist[t], (f.name, s, t))
 
     def test_expanded_skips_stale(self):
-        # 手算：A1_r102 先被推進 35 秒（舊紀錄），之後改成 28 秒；舊紀錄不能算展開
+        # 手算：A1_r102 先以 35 秒放進 heap，之後更新成 28 秒；35 秒那筆過時的紀錄拿出來時不能算展開
         self.assertEqual(DijkstraHeap().find(self.g, "A1_h1", "A2_r201").expanded, 6)
         self.assertEqual(AStar().find(self.g, "A1_h1", "A2_r201").expanded, 6)
-        # 加一個孤立點當終點：三種都要把走得到的 6 個點各展開一次，舊紀錄 pop 出來也不算
+        # 加一個走不到的點當終點：三種方法都要把走得到的 6 個點各展開一次，過時的紀錄不算
         self.g.add_node("island", "A", 1, 99, 99, "hall")
         for f in FINDERS.values():
             self.assertEqual(f.find(self.g, "A1_h1", "island").expanded, 6, f.name)
