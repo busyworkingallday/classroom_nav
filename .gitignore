@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 .venv
 tools/cache/
+docs/*.docx.md
+docs/*_圖片/
+docs/slides_outline.md
