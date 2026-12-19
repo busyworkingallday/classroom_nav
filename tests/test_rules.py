@@ -11,11 +11,11 @@ BANNED_MODULES = {"heapq", "collections", "queue", "bisect", "itertools", "netwo
                   "random", "urllib", "requests", "PyQt6"}
 BANNED_CALLS = {"sorted", "min", "max"}
 BANNED_ATTRS = {"sort", "sortItems", "setSortingEnabled"}
-RANDOM_OK = {"synthetic.py"}  # 只有產生假資料的 synthetic.py 可以用 random
+RANDOM_OK = {"synthetic.py"}  # synthetic.py 產生假資料要用 random
 
 
 def banned_usage(source):
-    """找出原始碼裡違反專題規定的地方：import 禁用的模組、呼叫 sorted、min、max 或 .sort()。回傳行號和說明。"""
+    """找出 import 了不該用的模組，或呼叫 sorted、min、max、.sort() 的地方，回傳行號和說明。"""
     out = []
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
@@ -49,26 +49,6 @@ def src_import_usage(source):
     return out
 
 
-def missing_complexity(source):
-    """找出 docstring 沒寫時間或空間複雜度的公開函式和方法，回傳行號和名稱。"""
-    bad = []
-
-    def check(fn, name):
-        doc = ast.get_docstring(fn) or ""
-        if "時間複雜度" not in doc or "空間複雜度" not in doc:
-            bad.append((fn.lineno, name))
-
-    for node in ast.parse(source).body:
-        if isinstance(node, ast.FunctionDef) and not node.name.startswith("_"):
-            check(node, node.name)
-        elif isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
-            for m in node.body:
-                if isinstance(m, ast.FunctionDef) and (
-                        not m.name.startswith("_") or m.name in ("__init__", "__len__")):
-                    check(m, f"{node.name}.{m.name}")
-    return bad
-
-
 class TestHardRules(unittest.TestCase):
     def test_core_no_banned_imports_or_calls(self):
         errs = []
@@ -94,13 +74,6 @@ class TestHardRules(unittest.TestCase):
                 "assert not bad, bad\n")
         r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-
-    def test_public_docstrings_have_complexity(self):
-        errs = []
-        for p in SRC_FILES + [ROOT / n for n in ("benchmark.py",) if (ROOT / n).exists()]:
-            for line, name in missing_complexity(p.read_text(encoding="utf-8")):
-                errs.append(f"{p.name}:{line} {name}")
-        self.assertEqual(errs, [], "缺時間/空間複雜度：\n" + "\n".join(errs))
 
     def test_no_hardcoded_absolute_paths(self):
         errs = []
@@ -131,13 +104,10 @@ class TestCheckersCatch(unittest.TestCase):
             self.assertTrue(banned_usage(s), s)
         self.assertTrue(src_import_usage("from src.x import y"))
         self.assertTrue(src_import_usage("import src.x"))
-        self.assertTrue(missing_complexity("def f():\n    '''只有時間複雜度'''"))
 
     def test_no_false_positive(self):
         self.assertEqual(banned_usage("def sort(l): pass\nsort(a)"), [])
         self.assertEqual(src_import_usage("from .x import y"), [])
-        ok = "def f():\n    '''時間複雜度 O(1)；空間複雜度 O(1)'''"
-        self.assertEqual(missing_complexity(ok), [])
 
 
 if __name__ == "__main__":

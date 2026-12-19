@@ -15,11 +15,6 @@ class Stack:
     """用鏈結串列寫的 Stack，後進先出。"""
 
     def __init__(self):
-        """建立空的 Stack。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
         self._top = None
         self._size = 0
 
@@ -46,38 +41,20 @@ class Stack:
         return node.item
 
     def peek(self):
-        """看頂端的元素，但不拿出來。Stack 是空的就丟 IndexError。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
+        """看頂端的元素，但不拿出來。Stack 是空的就丟 IndexError。"""
         if self._top is None:
             raise IndexError("peek from empty Stack")
         return self._top.item
 
     def is_empty(self):
-        """回傳是否為空。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
         return self._top is None
 
     def clear(self):
-        """清空 Stack。
-
-        時間複雜度：O(1)（釋放節點由垃圾回收負責）
-        空間複雜度：O(1)
-        """
+        """清空 Stack。"""
         self._top = None
         self._size = 0
 
     def __len__(self):
-        """回傳元素個數。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
         return self._size
 
 
@@ -85,11 +62,7 @@ class Queue:
     """用環狀陣列寫的 Queue，先進先出。一開始可以放 8 個，滿了會自動加倍。"""
 
     def __init__(self):
-        """建立空的 Queue，初始容量 8。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
+        """建立空的 Queue，初始容量 8。"""
         self._data = [None] * 8
         self._head = 0
         self._size = 0
@@ -134,29 +107,15 @@ class Queue:
         return item
 
     def peek(self):
-        """看最前面的元素，但不拿出來。Queue 是空的就丟 IndexError。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
+        """看最前面的元素，但不拿出來。Queue 是空的就丟 IndexError。"""
         if self._size == 0:
             raise IndexError("peek from empty Queue")
         return self._data[self._head]
 
     def is_empty(self):
-        """回傳是否為空。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
         return self._size == 0
 
     def __len__(self):
-        """回傳元素個數。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
         return self._size
 
 
@@ -238,29 +197,15 @@ class MinHeap:
         return top
 
     def peek(self):
-        """看 key 最小的那筆，但不拿出來。堆積是空的就丟 IndexError。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
+        """看 key 最小的那筆，但不拿出來。堆積是空的就丟 IndexError。"""
         if not self._a:
             raise IndexError("peek from empty MinHeap")
         return self._a[0]
 
     def is_empty(self):
-        """回傳是否為空。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
         return not self._a
 
     def __len__(self):
-        """回傳元素個數。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
         return len(self._a)
 
 

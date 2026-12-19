@@ -11,11 +11,7 @@ P = len(PERIODS)
 
 
 def current_period(now):
-    """把現在的時間換成 (星期幾, 第幾節)。上課中就算這一節，下課時間算下一節；最後一節結束後回傳 None。
-
-    時間複雜度：O(P)
-    空間複雜度：O(1)
-    """
+    """把現在的時間換成 (星期幾, 第幾節)。上課中就算這一節，下課時間算下一節；最後一節結束後回傳 None。"""
     hm = now.strftime("%H:%M")
     for i, (_, end) in enumerate(PERIOD_TIMES):
         if hm < end:
@@ -44,11 +40,7 @@ class Building:
     """一棟大樓，記錄代碼、中文館名、樓層數、教室清單，以及地圖樓層和現場樓層差幾層。"""
 
     def __init__(self, name, floors, floor_offset=0, label=None):
-        """建立一棟大樓，一開始沒有教室。label 是中文館名，沒給就用代碼。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
+        """建立一棟大樓，一開始沒有教室。label 是中文館名，沒給就用代碼。"""
         self.__name = name
         self.__label = label or name
         self.__floors = floors
@@ -57,43 +49,32 @@ class Building:
 
     @property
     def name(self):
-        """大樓代碼。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__name
 
     @property
     def label(self):
-        """中文館名。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__label
 
     @property
     def floors(self):
-        """樓層數。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__floors
 
     @property
     def floor_offset(self):
-        """地圖樓層減掉現場樓層。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """地圖樓層減掉現場樓層。"""
         return self.__floor_offset
 
     @property
     def rooms(self):
-        """回傳教室清單的複本。時間複雜度：O(r)；空間複雜度：O(r)"""
+        """回傳教室清單的複本。"""
         return list(self.__rooms)
 
     def add_room(self, room):
-        """把一間教室加進這棟大樓。
-
-        時間複雜度：攤銷 O(1)
-        空間複雜度：O(1)
-        """
+        """把一間教室加進這棟大樓。"""
         self.__rooms.append(room)
 
     def local_floor(self, floor):
-        """把地圖樓層換成現場看到的樓層，顯示用。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
+        """把地圖樓層換成現場看到的樓層，顯示用。"""
         return floor - self.__floor_offset
 
 
@@ -101,11 +82,6 @@ class Room:
     """一間教室。建立之後屬性只能讀，不能改。"""
 
     def __init__(self, room_id, building, floor, capacity, node_id, capacity_estimated=False):
-        """建立教室。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
         self.__room_id = room_id
         self.__building = building
         self.__floor = floor
@@ -115,32 +91,28 @@ class Room:
 
     @property
     def room_id(self):
-        """教室代碼。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__room_id
 
     @property
     def building(self):
-        """大樓代碼。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__building
 
     @property
     def floor(self):
-        """地圖樓層。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__floor
 
     @property
     def capacity(self):
-        """容量。時間複雜度：O(1)；空間複雜度：O(1)"""
         return self.__capacity
 
     @property
     def capacity_estimated(self):
-        """容量是不是估計值。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """容量是不是估計值。"""
         return self.__capacity_estimated
 
     @property
     def node_id(self):
-        """這間教室在地圖上對應的點。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """這間教室在地圖上對應的點。"""
         return self.__node_id
 
     def __repr__(self):
@@ -148,30 +120,22 @@ class Room:
 
 
 class Timetable:
-    """記錄每間教室什麼時候有課。星期和節次合成一個整數 t = (星期 − 1) × P + 節次索引，每堂課就是 t 軸上的一個區間。"""
+    """記錄每間教室什麼時候有課。星期和節次合成一個整數 t = (星期 - 1) × P + 節次索引，每堂課就是 t 軸上的一個區間。"""
 
     def __init__(self, periods=P):
-        """建立空的課表。periods 是一天有幾節，測試用的合成資料可以改。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
+        """建立空的課表。periods 是一天有幾節，測試用的合成資料可以改。"""
         self._p = periods
         self._slots = {}
         self._frozen = False
 
     def add(self, room_id, day, start, end):
-        """加入一堂課佔用的時段。start、end 是節次索引，頭尾都算；不合法就丟 ValueError。
-
-        時間複雜度：攤銷 O(1)
-        空間複雜度：O(1)
-        """
+        """加入一堂課佔用的時段。start、end 是節次索引，頭尾都算；不合法就丟 ValueError。"""
         if self._frozen:
             raise ValueError("freeze() 之後不能再 add")
         if not 1 <= day <= 7:
-            raise ValueError(f"day 要在 1–7：{day}")
+            raise ValueError(f"day 要在 1-7：{day}")
         if not 0 <= start <= end < self._p:
-            raise ValueError(f"節次不合法：{start}–{end}")
+            raise ValueError(f"節次不合法：{start}-{end}")
         base = (day - 1) * self._p
         self._slots.setdefault(room_id, []).append((base + start, base + end))
 
@@ -193,11 +157,7 @@ class Timetable:
         self._frozen = True
 
     def slots(self, room_id):
-        """回傳某間教室排好的區間（複本）。
-
-        時間複雜度：O(k)
-        空間複雜度：O(k)
-        """
+        """回傳某間教室排好的區間（複本）。"""
         return list(self._slots.get(room_id, []))
 
     def _span(self, day, start, length):
@@ -205,7 +165,7 @@ class Timetable:
         if not self._frozen:
             raise ValueError("要先 freeze()")
         if not 1 <= day <= 7:
-            raise ValueError(f"day 要在 1–7：{day}")
+            raise ValueError(f"day 要在 1-7：{day}")
         if length < 1 or start < 0 or start + length - 1 >= self._p:
             raise ValueError("超出範圍")
         s = (day - 1) * self._p + start
@@ -223,7 +183,7 @@ class Timetable:
     def free_until(self, room_id, day, start):
         """從第 start 節起，這間教室可以用到哪一節。回傳當天下一堂課開始的節次索引，之後都沒課就回傳 P。
 
-        一樣用 binary search 找第一個結束時間 ≥ start 的區間，再看它是不是同一天。
+        一樣用 binary search 找第一個結束時間 >= start 的區間，再看它是不是同一天。
         時間複雜度：O(log k)
         空間複雜度：O(1)
         """

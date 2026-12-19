@@ -20,7 +20,7 @@ OUT = ROOT / "screenshots"
 
 
 def main():
-    """依序操作四個功能並截圖。時間複雜度：和三個功能相同；空間複雜度：和三個功能相同"""
+    """依序操作四個功能並截圖。"""
     OUT.mkdir(exist_ok=True)
     app = QApplication([])
     nav = Navigator(load_campus())

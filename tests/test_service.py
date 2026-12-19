@@ -20,7 +20,7 @@ class TestService(unittest.TestCase):
         self.assertEqual(set(self.campus.rooms), {"R101", "R102", "R201"})
         self.assertEqual(self.campus.buildings["A"].floors, 2)
         self.assertTrue(self.campus.rooms["R102"].capacity_estimated)
-        # R102 第 1–4 節和第 3–n 節的課重疊，要合併成一段
+        # R102 第 1-4 節和第 3-n 節的課重疊，要合併成一段
         self.assertEqual(self.campus.timetable.slots("R102"), [(P1, PERIODS.index("n"))])
         self.assertFalse(self.campus.timetable.is_free("R101", 1, P1, 1))
 
@@ -61,7 +61,7 @@ class TestService(unittest.TestCase):
 
     def test_f3(self):
         plans = self.nav.plan_tour("A1_h1", "A1_h1", ["A1_r102", "A2_r201", "A1_r102", "A1_h1"])
-        self.assertEqual([p.name for p in plans], ["暴力列舉", "貪婪法", "Held–Karp"])
+        self.assertEqual([p.name for p in plans], ["暴力列舉", "貪婪法", "Held-Karp"])
         best = plans[2]
         self.assertEqual(best.cost, 28 + 47 + 59)  # 手算：h1 到 r102 是 28 秒，r102 經樓梯到 r201 是 8+30+9 秒，r201 回 h1 是 59 秒
         self.assertEqual(len(best.legs), 3)
@@ -122,7 +122,7 @@ class TestService(unittest.TestCase):
         g.add_edge("extra4", "A1_h1", 1)
         stops = [n for n in g.nodes() if n not in ("A1_h1", "A2_r201")]
         self.assertEqual(len(stops), 9)
-        with self.assertRaisesRegex(ValueError, "2–8"):
+        with self.assertRaisesRegex(ValueError, "2-8"):
             self.nav.plan_tour("A1_h1", "A2_r201", stops)
 
     def test_bad_period_code(self):

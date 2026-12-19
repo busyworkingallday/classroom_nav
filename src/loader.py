@@ -17,7 +17,6 @@ class Campus:
     """載入後的全部資料：地圖、大樓、教室和課表。"""
 
     def __init__(self, graph, buildings, rooms, timetable):
-        """把載入的資料放在一起。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.graph = graph
         self.buildings = buildings
         self.rooms = rooms
@@ -119,11 +118,7 @@ def load_campus(data_dir=DATA_DIR):
 
 
 def load_schedule(path=DATA_DIR / "my_schedule.csv"):
-    """讀使用者自己的課表，檔案不存在就回傳 None。目前介面還沒用到。
-
-    時間複雜度：O(n)
-    空間複雜度：O(n)
-    """
+    """讀使用者自己的課表，檔案不存在就回傳 None。目前介面還沒用到。"""
     path = Path(path)
     if not path.exists():
         return None
@@ -131,11 +126,7 @@ def load_schedule(path=DATA_DIR / "my_schedule.csv"):
 
 
 def load_shapes(data_dir=DATA_DIR):
-    """讀畫地圖用的大樓輪廓和道路（tools/build_data.py 產生的 map_shapes.json）。沒有這個檔就回傳 None。
-
-    時間複雜度：O(形狀點數)
-    空間複雜度：O(形狀點數)
-    """
+    """讀畫地圖用的大樓輪廓和道路（tools/build_data.py 產生的 map_shapes.json）。沒有這個檔就回傳 None。"""
     path = Path(data_dir) / "map_shapes.json"
     if not path.exists():
         return None

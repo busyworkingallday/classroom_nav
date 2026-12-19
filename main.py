@@ -15,11 +15,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def smoke(nav):
-    """不開視窗，把三個功能各跑一次並印出結果。
-
-    時間複雜度：同 Navigator 三個功能
-    空間複雜度：同 Navigator 三個功能
-    """
+    """不開視窗，把三個功能各跑一次並印出結果。"""
     places = nav.places()
     origin = places[0][0]
     day, start = 1, PERIODS.index("1")
@@ -33,11 +29,7 @@ def smoke(nav):
 
 
 def main(argv):
-    """讀資料，然後開視窗；有加 --smoke 就只跑一次檢查。
-
-    時間複雜度：O(V + E + R + N log k)（載入）
-    空間複雜度：O(V + E + R + N)
-    """
+    """讀資料，然後開視窗；有加 --smoke 就只跑一次檢查。"""
     try:
         nav = Navigator(load_campus(DATA_DIR))
     except DataError as e:

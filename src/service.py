@@ -13,7 +13,6 @@ class NearestResult:
     """找最近空教室的結果：哪一間、要走幾秒、路線、三種找路方法各展開幾個點，以及所有空教室（地圖上標綠色用）。"""
 
     def __init__(self, room, seconds, path, expanded, free_rooms):
-        """記下找最近空教室的結果。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.room = room
         self.seconds = seconds
         self.path = path
@@ -25,7 +24,6 @@ class TourPlan:
     """多站行程裡一種方法的結果：方法名稱、走訪順序、總秒數、每一段的路線、花了幾毫秒、是否保證最短、有沒有超時。"""
 
     def __init__(self, name, order, cost, legs, ms, optimal, timed_out):
-        """記下一種方法排出的多站行程。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.name = name
         self.order = order
         self.cost = cost
@@ -39,28 +37,20 @@ class Navigator:
     """把資料和演算法組成三個功能。輸入有錯時丟 ValueError 或回傳 None，讓介面可以顯示訊息，不會整個當掉。"""
 
     def __init__(self, campus):
-        """接上載入好的資料，整理出教室清單，以及每個地圖點對應哪間教室。時間複雜度：O(R)；空間複雜度：O(R)"""
+        """接上載入好的資料，整理出教室清單，以及每個地圖點對應哪間教室。"""
         self.campus = campus
         self._room_list = list(campus.rooms.values())
         self._room_at = {r.node_id: r for r in self._room_list}
 
     def places(self):
-        """列出可以選的地點和顯示名稱，給「我在哪」和多站行程的選單用。全校地圖列大樓、餐廳和自習區；沒有大樓點的小地圖改列教室。
-
-        時間複雜度：O(R + V)
-        空間複雜度：O(R + V)
-        """
+        """列出可以選的地點和顯示名稱，給「我在哪」和多站行程的選單用。全校地圖列大樓、餐廳和自習區；沒有大樓點的小地圖改列教室。"""
         g = self.campus.graph
         blds = g.nodes(kind="building")
         out = [(n, self.label(n)) for n in blds] if blds else [(r.node_id, r.room_id) for r in self._room_list]
         return out + [(n, n) for n in g.nodes(kind="poi")]
 
     def label(self, node_id):
-        """地圖上一個點的顯示名稱，大樓顯示成「ED 工程四館」，教室顯示代碼。
-
-        時間複雜度：O(1)
-        空間複雜度：O(1)
-        """
+        """地圖上一個點的顯示名稱，大樓顯示成「ED 工程四館」，教室顯示代碼。"""
         if node_id in self._room_at:
             return self._room_at[node_id].room_id
         building, _, _, _, kind = self.campus.graph.info(node_id)
@@ -101,7 +91,7 @@ class Navigator:
     def route(self, origin, goal, finder="A*"):
         """算從 origin 走到 goal 的路線，並回傳三種找路方法各展開幾個點。在介面上點清單裡的教室時會用到。
 
-        時間複雜度：O((V + E) log V)，DijkstraList 是 O(V²)
+        時間複雜度：O((V + E) log V)，DijkstraList 是 O(V^2)
         空間複雜度：O(V + E)
         """
         self._check_node(origin)
@@ -114,7 +104,7 @@ class Navigator:
     def nearest(self, origin, day, start, length, people, finder="A*"):
         """找從 origin 走過去最近的空教室和路線。沒有空教室或都走不到就回傳 None。
 
-        時間複雜度：O(R log k + (V + E) log V)，再加三種方法各找一次路（DijkstraList 是 O(V²)）
+        時間複雜度：O(R log k + (V + E) log V)，再加三種方法各找一次路（DijkstraList 是 O(V^2)）
         空間複雜度：O(R + V + E)
         """
         self._check_node(origin)
@@ -132,10 +122,10 @@ class Navigator:
                              {name: r.expanded for name, r in results.items()}, free)
 
     def plan_tour(self, start, end, stops, time_limit=5.0):
-        """多站行程：從起點經過 2–8 個地點再到終點，用三種方法各排一次順序。
+        """多站行程：從起點經過 2-8 個地點再到終點，用三種方法各排一次順序。
 
-        時間複雜度：O(k (V + E) log V + k! · k + k² · 2ᵏ)（距離表＋暴力法，暴力法有時間上限＋Held–Karp）
-        空間複雜度：O(k V + k · 2ᵏ)
+        時間複雜度：O(k (V + E) log V + k! * k + k^2 * 2^k)（距離表＋暴力法，暴力法有時間上限＋Held-Karp）
+        空間複雜度：O(k V + k * 2^k)
         """
         self._check_node(start)
         self._check_node(end)
@@ -145,7 +135,7 @@ class Navigator:
             if s != start and s != end and s not in mid:
                 mid.append(s)
         if not 2 <= len(mid) <= 8:
-            raise ValueError(f"中間地點要 2–8 個（去掉重複和起終點後有 {len(mid)} 個）")
+            raise ValueError(f"中間地點要 2-8 個（去掉重複和起終點後有 {len(mid)} 個）")
         points = [start] + mid + [end]
         matrix, prevs = distance_matrix(self.campus.graph, points)
         plans = []

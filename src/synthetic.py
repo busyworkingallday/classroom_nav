@@ -1,4 +1,4 @@
-"""產生假資料給效能測試和單元測試用：時段、大樓地圖、距離表。src/ 裡只有這支程式可以用 random。"""
+"""產生假資料給效能測試和單元測試用：時段、大樓地圖、距離表。src/ 裡只有這支用到 random。"""
 import math
 import random
 
@@ -6,11 +6,7 @@ from .graph import WALK_SPEED_MAX, CampusGraph
 
 
 def make_slots(k, seed=0):
-    """產生 k 個排好、互不重疊也不相連的時段區間。
-
-    時間複雜度：O(k)
-    空間複雜度：O(k)
-    """
+    """產生 k 個排好、互不重疊也不相連的時段區間。"""
     rng = random.Random(seed)
     slots, t = [], 0
     for _ in range(k):
@@ -25,11 +21,9 @@ def make_campus(buildings, floors, rooms_per_floor, seed=0):
     """產生一個假的校園地圖：每棟每層一條走廊，教室接在走廊上，走廊兩端有樓梯，各棟的一樓用戶外的路連起來。
 
     每條路的秒數都不小於估計值，所以一定通過 validate()。點的數量大約是 buildings × floors × (2 × rooms_per_floor + 1)。
-    時間複雜度：O(V)
-    空間複雜度：O(V)
     """
     if buildings < 1 or floors < 1 or rooms_per_floor < 1:
-        raise ValueError("buildings、floors、rooms_per_floor 都要 ≥ 1")
+        raise ValueError("buildings、floors、rooms_per_floor 都要 >= 1")
     rng = random.Random(seed)
     g = CampusGraph()
 
@@ -64,11 +58,7 @@ def make_campus(buildings, floors, rooms_per_floor, seed=0):
 
 
 def make_matrix(k, seed=0):
-    """在平面上隨機放 k + 2 個點，回傳它們的直線距離表。0 是起點，k + 1 是終點。
-
-    時間複雜度：O(k²)
-    空間複雜度：O(k²)
-    """
+    """在平面上隨機放 k + 2 個點，回傳它們的直線距離表。0 是起點，k + 1 是終點。"""
     rng = random.Random(seed)
     pts = [(rng.uniform(0, 100), rng.uniform(0, 100)) for _ in range(k + 2)]
     return [[math.hypot(a[0] - b[0], a[1] - b[1]) for b in pts] for a in pts]

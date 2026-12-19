@@ -11,7 +11,6 @@ class PathResult:
     """找路的結果：cost 是總秒數，path 是經過的點，expanded 是展開了幾個點。走不到時 cost 是 inf、path 是空的。"""
 
     def __init__(self, cost, path, expanded):
-        """記下找路的結果。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.cost = cost
         self.path = path
         self.expanded = expanded
@@ -41,11 +40,7 @@ class PathFinder(ABC):
 
     @abstractmethod
     def find(self, graph, start, goal):
-        """回傳從 start 走到 goal 的最短路線。
-
-        時間複雜度：見子類別
-        空間複雜度：O(V)
-        """
+        """回傳從 start 走到 goal 的最短路線。"""
 
 
 class DijkstraHeap(PathFinder):
@@ -64,7 +59,7 @@ class DijkstraList(PathFinder):
     name = "Dijkstra(list)"
 
     def find(self, graph, start, goal):
-        """用線性找最小的 Dijkstra 找最短路。時間複雜度：O(V²)；空間複雜度：O(V)"""
+        """用線性找最小的 Dijkstra 找最短路。時間複雜度：O(V^2)；空間複雜度：O(V)"""
         dist = {start: 0}
         prev = {}
         done = set()

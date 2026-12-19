@@ -10,7 +10,7 @@ INF = math.inf
 
 class TestTour(unittest.TestCase):
     def test_hand_three_stops(self):
-        # 0 是起點，1–3 是中間地點，4 是終點。手算最短是 S→2→1→3→T，2+1+1+2 = 6
+        # 0 是起點，1-3 是中間地點，4 是終點。手算最短是 S→2→1→3→T，2+1+1+2 = 6
         M = [[0, 5, 2, 9, 9],
              [5, 0, 1, 1, 5],
              [2, 1, 0, 9, 9],

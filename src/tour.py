@@ -1,4 +1,4 @@
-"""多站行程：起點 S 和終點 T 固定，決定中間地點的走訪順序（TSP 的變形）。有暴力、貪婪、Held–Karp 三種方法。
+"""多站行程：起點 S 和終點 T 固定，決定中間地點的走訪順序（TSP 的變形）。有暴力、貪婪、Held-Karp 三種方法。
 
 距離表 M 的編號：0 是 S，1 到 k 是中間地點，k+1 是 T。
 """
@@ -16,7 +16,7 @@ def distance_matrix(graph, points):
 
     一起回傳每個地點的 prev，之後畫每一段路線時直接倒推，不用再跑一次。
     時間複雜度：O(n (V + E) log V)（n = len(points) = k + 2）
-    空間複雜度：O(n² + n V)
+    空間複雜度：O(n^2 + n V)
     """
     matrix, prevs = [], []
     for p in points:
@@ -30,7 +30,6 @@ class TourResult:
     """排順序的結果：order 是中間地點的走訪順序，cost 是總秒數，optimal 表示是否保證最短，timed_out 表示有沒有超時。"""
 
     def __init__(self, order, cost, optimal, timed_out=False):
-        """記下排順序的結果。時間複雜度：O(1)；空間複雜度：O(1)"""
         self.order = order
         self.cost = cost
         self.optimal = optimal
@@ -41,11 +40,7 @@ class TourResult:
 
 
 def tour_cost(matrix, order):
-    """算從 S 依 order 走完再到 T 的總秒數。
-
-    時間複雜度：O(k)
-    空間複雜度：O(1)
-    """
+    """算從 S 依 order 走完再到 T 的總秒數。"""
     last, total = 0, 0
     for j in order:
         total += matrix[last][j]
@@ -60,7 +55,7 @@ class RouteOrderer(ABC):
 
     @abstractmethod
     def solve(self, matrix):
-        """排出中間地點的走訪順序。時間複雜度：看各個子類別；空間複雜度：看各個子類別"""
+        """排出中間地點的走訪順序。"""
 
 
 class BruteForce(RouteOrderer):
@@ -69,11 +64,11 @@ class BruteForce(RouteOrderer):
     name = "暴力列舉"
 
     def __init__(self, time_limit=5.0):
-        """設定最多可以跑幾秒。時間複雜度：O(1)；空間複雜度：O(1)"""
+        """設定最多可以跑幾秒。"""
         self.time_limit = time_limit
 
     def solve(self, matrix):
-        """列出所有順序，找總秒數最少的。時間複雜度：O(k! · k)；空間複雜度：O(k)，遞迴深度和目前的排列"""
+        """列出所有順序，找總秒數最少的。時間複雜度：O(k! * k)；空間複雜度：O(k)，遞迴深度和目前的排列"""
         k = len(matrix) - 2
         deadline = time.perf_counter() + self.time_limit
         best = {"order": list(range(1, k + 1)), "cost": INF, "timed_out": False}
@@ -112,7 +107,7 @@ class Greedy(RouteOrderer):
     name = "貪婪法"
 
     def solve(self, matrix):
-        """從起點開始，每次走到最近的下一個地點。時間複雜度：O(k²)；空間複雜度：O(k)"""
+        """從起點開始，每次走到最近的下一個地點。時間複雜度：O(k^2)；空間複雜度：O(k)"""
         k = len(matrix) - 2
         visited = [False] * (k + 2)
         order, last = [], 0
@@ -128,12 +123,12 @@ class Greedy(RouteOrderer):
 
 
 class HeldKarp(RouteOrderer):
-    """Held–Karp 動態規劃：dp[mask][j] 是從 S 出發、走過 mask 裡的地點、最後停在 j 的最少秒數。"""
+    """Held-Karp 動態規劃：dp[mask][j] 是從 S 出發、走過 mask 裡的地點、最後停在 j 的最少秒數。"""
 
-    name = "Held–Karp"
+    name = "Held-Karp"
 
     def solve(self, matrix):
-        """填 dp 表，再從終點倒推出最短的順序。時間複雜度：O(k² · 2ᵏ)；空間複雜度：O(k · 2ᵏ)"""
+        """填 dp 表，再從終點倒推出最短的順序。時間複雜度：O(k^2 * 2^k)；空間複雜度：O(k * 2^k)"""
         k = len(matrix) - 2
         t = k + 1
         if k == 0:

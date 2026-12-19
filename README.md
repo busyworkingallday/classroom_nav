@@ -13,8 +13,6 @@ python3 -m venv .venv
 
 Windows 把 `.venv/bin/` 換成 `.venv\Scripts\`。下面的指令都以 `.venv/bin/python` 為例。
 
-> 本機開發用的環境放在 `~/.local/share/classroom-nav-venv`（雙擊 `開啟空教室導航.command` 用的就是它）：專案在桌面時，`.venv` 裡的檔案曾兩次被 macOS 標成隱藏，Qt 會跳過隱藏檔而打不開。
-
 ## 執行
 
 在這個資料夾裡執行：
@@ -70,7 +68,7 @@ src/
   graph.py       CampusGraph（adjacency list）、A* 估計值、資料檢查
   loader.py      讀 CSV（全專案只有這支讀 data/）
   pathfinding.py Dijkstra（heap、線性找最小）、A*、找最近目標
-  tour.py        多站順序：暴力列舉、貪婪法、Held–Karp
+  tour.py        多站順序：暴力列舉、貪婪法、Held-Karp
   service.py     Navigator：三個功能的入口
   synthetic.py   效能比較用的合成資料
   gui.py         PyQt6 介面
@@ -85,4 +83,4 @@ tests/           unittest
 - 課表資料：國立陽明交通大學課程時間表 timetable.nycu.edu.tw，115 學年第 1 學期，2026-12-14 抓取。
 - 大樓位置、輪廓、校內道路：OpenStreetMap（© OpenStreetMap contributors，ODbL），2026-12-14 查詢，記在 `data/buildings.csv`、`data/osm_campus.json`；程式地圖左下角有標示。
 - `structures.py`、`merge_sort` 沿用自本組先前的塔防專題。
-- AI 工具：Claude Code（Anthropic），用在程式架構設計、撰寫程式和測試、程式審查。（交件前照實際使用情況補完整）
+- AI 工具：Claude Code（Anthropic）。用途寫在 `docs/report.md` 第 12 節。

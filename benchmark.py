@@ -27,11 +27,7 @@ def _write(name, header, rows):
 
 
 def bench_slots(ks, queries=1000):
-    """每間教室放 k 個時段，binary search 和線性搜尋各查 queries 次，記錄總共幾毫秒。
-
-    時間複雜度：O(Σk + queries × Σk)（線性那組最慢）
-    空間複雜度：O(max k)
-    """
+    """每間教室放 k 個時段，binary search 和線性搜尋各查 queries 次，記錄總共幾毫秒。"""
     rows = []
     for k in ks:
         slots = make_slots(k, seed=k)
@@ -53,8 +49,6 @@ def bench_paths(sizes, pairs=20, list_limit=30.0):
     """在假的校園地圖上隨機挑 pairs 組起點和終點，記錄三種找路方法平均花幾毫秒、展開幾個點。
 
     線性版 Dijkstra 在某個規模累計超過 list_limit 秒就停，更大的規模都標「太久」。
-    時間複雜度：O(pairs × V²)（Dijkstra(list) 那組）
-    空間複雜度：O(V + E)
     """
     rows = []
     list_too_long = False
@@ -87,11 +81,7 @@ def bench_paths(sizes, pairs=20, list_limit=30.0):
 
 
 def bench_tsp(ks, brute_limit=10.0):
-    """用 k 個中間地點的隨機距離表，記錄三種方法各花幾毫秒，以及貪婪法比最短多走幾 %。暴力法超過 brute_limit 秒就標「太久」。
-
-    時間複雜度：O(Σ k² · 2ᵏ)＋暴力法上限
-    空間複雜度：O(max k · 2ᵏ)
-    """
+    """用 k 個中間地點的隨機距離表，記錄三種方法各花幾毫秒，以及貪婪法比最短多走幾 %。暴力法超過 brute_limit 秒就標「太久」。"""
     rows = []
     for k in ks:
         m = make_matrix(k, seed=k)
@@ -102,7 +92,7 @@ def bench_tsp(ks, brute_limit=10.0):
             r = o.solve(m)
             res[o.name] = r
             row.append(TOO_LONG if r.timed_out else round((time.perf_counter() - t0) * 1000, 3))
-        best = res["Held–Karp"].cost
+        best = res["Held-Karp"].cost
         row.append(round((res["貪婪法"].cost - best) / best * 100, 2))
         rows.append(row)
     _write("tsp.csv", ["k", "brute_ms", "greedy_ms", "heldkarp_ms", "greedy_gap_pct"], rows)
@@ -110,11 +100,7 @@ def bench_tsp(ks, brute_limit=10.0):
 
 
 def plot(slot_rows, path_rows, tsp_rows):
-    """有裝 matplotlib 就畫三張圖，沒裝就跳過並提示。
-
-    時間複雜度：O(資料列數)
-    空間複雜度：O(資料列數)
-    """
+    """有裝 matplotlib 就畫三張圖，沒裝就跳過並提示。"""
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -167,11 +153,7 @@ def plot(slot_rows, path_rows, tsp_rows):
 
 
 def main(argv):
-    """跑三組實驗，存成 CSV，再畫圖。
-
-    時間複雜度：見三個 bench_ 函式
-    空間複雜度：見三個 bench_ 函式
-    """
+    """跑三組實驗，存成 CSV，再畫圖。"""
     if "--quick" in argv:
         s = bench_slots((10, 100), queries=50)
         p = bench_paths(((1, 2, 3), (2, 3, 5)), pairs=3, list_limit=5)
